@@ -70,7 +70,7 @@ MoonLn-Runtime/
 │       ├── MoonLn.Runtime/        # SafeHandle wrappers, marshalling, errors
 │       └── MoonLn.Runtime.Tests/
 ├── tools/
-│   └── check_docs.py              # documentation integrity check (links, tables, ids)
+│   └── doccheck/                  # Rust crate: documentation integrity check
 ├── tests/
 │   ├── conformance/               # language + IR conformance runner
 │   ├── differential/              # interpreter vs AOT equivalence
@@ -91,6 +91,24 @@ MoonLn-Runtime/
     ├── fuzz.yml                   # nightly fuzz targets
     └── release.yml                # versioned artifacts + changelog gate
 ```
+
+### 2.1 Tooling language
+
+Repository tooling uses the same stack as the runtime, so a contributor installs
+one toolchain and reviews one dialect.
+
+| Artefact | Language | Reason |
+| --- | --- | --- |
+| Repository checks (`tools/doccheck`) | Rust, standard library only | Same toolchain as the runtime; no dependency to audit; runs on a bare checkout. |
+| C header contract test (`ffi/tests`) | C11, also compiled as C++17 | Only a compiler can prove the header is valid for both. |
+| CI configuration | YAML | Declarative, reviewed like code. |
+| .NetMoon-facing code | C# | `C-14`; never required to build or test this repository. |
+
+Python, JavaScript and shell are not build dependencies: a checkout must build,
+test and validate with `cargo` and a C compiler alone. Shell may appear in a CI
+step as glue, never as the only implementation of a check. The reason is not
+taste — every extra required runtime is another thing that can be missing on a
+contributor's machine and another toolchain the project must keep working.
 
 ## 3. Naming conventions
 

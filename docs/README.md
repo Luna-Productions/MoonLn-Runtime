@@ -86,7 +86,7 @@ Documents describe the contract; these files make parts of it checkable.
 | --- | --- |
 | [`ffi/include/moonln.h`](../ffi/include/moonln.h) | Tier-1 C ABI: status codes, POD types, version negotiation. Declarations only — no implementation exists. |
 | [`ffi/tests/abi_smoke.c`](../ffi/tests/abi_smoke.c) | Compile-time contract test: struct sizes, field offsets, code values, C++ compatibility. |
-| [`tools/check_docs.py`](../tools/check_docs.py) | Documentation integrity: links, anchors, tables, fences, requirement ids, reachability, ADR coverage. |
+| [`tools/doccheck`](../tools/doccheck/) | Documentation integrity checker: Rust crate, standard library only. Links, anchors, tables, fences, requirement ids, reachability, ADR coverage. |
 | [`.github/workflows/checks.yml`](../.github/workflows/checks.yml) | Runs both of the above on every push and pull request. |
 | [`assets/brand/`](../assets/brand/) | Logo system and preview gallery. |
 | [`SECURITY.md`](../SECURITY.md) | Vulnerability reporting, scope, security model. |
@@ -112,10 +112,11 @@ Documents describe the contract; these files make parts of it checkable.
 ## Validating this documentation
 
 A dependency-free checker enforces the mechanical properties a reviewer should
-not have to verify by eye:
+not have to verify by eye. It is a Rust crate with no dependencies, so it builds
+with the same toolchain as the runtime:
 
 ```bash
-python3 tools/check_docs.py
+cargo run --quiet --manifest-path tools/doccheck/Cargo.toml
 ```
 
 It fails on a broken relative link or heading anchor, a table with inconsistent

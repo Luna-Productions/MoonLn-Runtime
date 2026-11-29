@@ -12,7 +12,7 @@ live in [docs/05-brand/identity.md](../../docs/05-brand/identity.md).
 | `moonln-mark-mono.svg` | Mark alone, one colour, inherits `currentColor` |
 | `moonln-wordmark.svg` | Wordmark alone, inherits `currentColor` |
 | `favicon.svg` | 32×32 mark |
-| `preview.html` | Gallery: every variant at every size, plus the palette |
+| `gallery.md` | Every variant rendered, for visual review |
 
 Notes for implementers:
 
@@ -22,9 +22,5 @@ Notes for implementers:
 * Alt text is required at the usage site (`alt="MoonLn"`), even though each SVG
   carries a `<title>`.
 
-Preview locally:
-
-```bash
-python3 -m http.server 8000
-# then open http://localhost:8000/assets/brand/preview.html
-```
+Review them in [gallery.md](gallery.md), or open any `.svg` directly in a
+browser — no server is needed, because the files are self-contained.

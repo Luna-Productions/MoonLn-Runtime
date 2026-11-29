@@ -1,7 +1,8 @@
 name: checks
 
-# Runs on the documentation-only repository: no Rust or .NET toolchain needed.
-# Rust jobs are added in Phase 1 together with the workspace (roadmap 1.4).
+# Runs on the documentation-and-contract stage of the repository: a Rust
+# toolchain (preinstalled on GitHub runners) and a C compiler. No .NET.
+# The Rust workspace jobs are added in Phase 1 (roadmap 1.4).
 
 # Quoted so that YAML 1.1 parsers (which read bare `on` as boolean true) do not
 # misinterpret the trigger key.
@@ -18,11 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Links, anchors, tables, code fences, requirement ids
-        run: python3 tools/check_docs.py
+      - name: Ensure a Rust toolchain
+        run: command -v cargo >/dev/null 2>&1 || rustup default stable
+      - name: Unit tests for the checker
+        run: cargo test --quiet --manifest-path tools/doccheck/Cargo.toml
+      - name: Links, anchors, tables, fences, requirement ids, reachability
+        run: cargo run --quiet --manifest-path tools/doccheck/Cargo.toml
 
   c-abi:
     name: C ABI header

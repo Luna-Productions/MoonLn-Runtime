@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | Proposal (v0.1) — reviewed with the same process as the architecture ADRs |
 | Scope | Logo system, palette, typography, usage rules |
-| Assets | [`assets/brand/`](../../assets/brand/), gallery at [`assets/brand/preview.html`](../../assets/brand/preview.html) |
+| Assets | [`assets/brand/`](../../assets/brand/), gallery at [`assets/brand/gallery.md`](../../assets/brand/gallery.md) |
 | Related | [Roadmap](../04-roadmap/development-roadmap.md), [architecture spec §1](../01-architecture/architecture-specification.md) |
 
 This is a **refactor of an existing mark, not a rebrand.** The folded ribbon, the
@@ -143,7 +143,7 @@ assets/brand/
 ├── moonln-mark-mono.svg     mark, one colour (currentColor)
 ├── moonln-wordmark.svg      wordmark only (currentColor)
 ├── favicon.svg              32×32 mark
-└── preview.html             gallery: every variant at every size
+└── gallery.md               every variant rendered, for visual review
 ```
 
 All files are hand-authored SVG with no external references, no embedded fonts

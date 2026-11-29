@@ -43,7 +43,7 @@ Two things are already checkable rather than merely described:
   C11 and C++17 by CI, with its layout asserted in
   [`ffi/tests/abi_smoke.c`](ffi/tests/abi_smoke.c);
 * the documentation itself, validated by
-  [`tools/check_docs.py`](tools/check_docs.py) on every push
+  [`tools/doccheck`](tools/doccheck/) (Rust, no dependencies) on every push
   (links, anchors, tables, requirement ids, reachability, ADR coverage).
 
 The visual identity has been refactored alongside the documentation: the logo is

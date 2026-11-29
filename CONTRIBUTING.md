@@ -40,8 +40,11 @@ dismissed too quickly. Reviewing the ADRs is the work.
 Run these before every commit; CI runs the same commands.
 
 ```bash
-# Documentation: links, anchors, tables, code fences, requirement ids
-python3 tools/check_docs.py
+# Documentation: links, anchors, tables, fences, ids, reachability, ADR index
+cargo run --quiet --manifest-path tools/doccheck/Cargo.toml
+
+# Unit tests for the checker itself
+cargo test --quiet --manifest-path tools/doccheck/Cargo.toml
 
 # C ABI header: must compile as C11 and as C++17, warnings are errors
 cc  -std=c11   -Wall -Wextra -Wpedantic -Werror -fsyntax-only \
@@ -50,7 +53,8 @@ c++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -fsyntax-only \
     -I ffi/include ffi/tests/abi_smoke.c
 ```
 
-Both must exit 0. `check_docs.py` needs Python 3.9+ and nothing else.
+All of them must exit 0. The checker is a standard-library-only Rust crate, so
+it needs a stable Rust toolchain and nothing else.
 
 ## Documentation conventions
 
@@ -91,6 +95,8 @@ Both must exit 0. `check_docs.py` needs Python 3.9+ and nothing else.
 * New dependencies without a supply-chain review; the runtime's dependency
   policy is deliberately strict (`R-12`).
 * Generated files that could be produced by a checked-in command.
+* A tool written in a language outside the repository stack — see
+  [repository structure §2.1](docs/01-architecture/repository-structure.md#21-tooling-language).
 
 ## Conduct
 

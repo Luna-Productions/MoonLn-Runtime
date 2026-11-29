@@ -58,7 +58,7 @@
 | ADR-0014 (errors and diagnostics) | [03-decisions/ADR-0014](../03-decisions/ADR-0014-errors-and-diagnostics.md) |
 | C ABI contract: types, status codes, version negotiation | [`ffi/include/moonln.h`](../../ffi/include/moonln.h), layout test in [`ffi/tests/abi_smoke.c`](../../ffi/tests/abi_smoke.c) |
 | Repository policies | [`SECURITY.md`](../../SECURITY.md), [`CONTRIBUTING.md`](../../CONTRIBUTING.md) |
-| Documentation integrity check | [tools/check_docs.py](../../tools/check_docs.py) |
+| Documentation integrity check | [tools/doccheck](../../tools/doccheck/) (Rust) |
 | CI for documentation and the C header | [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) |
 
 **Exit criteria met:** the repository's actual state is recorded without
