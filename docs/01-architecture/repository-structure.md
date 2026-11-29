@@ -1,0 +1,183 @@
+# Proposed Repository and Module Structure
+
+## 1. Monorepo, and why
+
+The runtime, its C header, its C# binding and its conformance suites change
+together: a new exported symbol is useless without a header entry, a C# wrapper
+and a conformance case. Splitting them into repositories turns one reviewable
+change into four coordinated releases, which is exactly how ABIs drift.
+
+`[RECOMMENDED]` Keep the following in **this** repository:
+
+* all Rust crates of the runtime;
+* the public C header;
+* the C# binding used by .NetMoon;
+* conformance, stress, fuzz and benchmark suites;
+* the architecture documentation and ADRs.
+
+Keep **out** of this repository:
+
+* the Luna Script compiler and standard library;
+* Moon Tool, Moon PlayGame, MoonApp, .NetMoon (they consume the published
+  contracts);
+* any application, sample game or UI.
+
+The exception worth naming: `examples/` may contain *tiny* host programs whose
+only purpose is to demonstrate and test embedding. They are tests with a
+narrative, not products.
+
+## 2. Proposed layout
+
+```
+MoonLn-Runtime/
+├── Cargo.toml                     # workspace: members, shared lints, profile settings
+├── rust-toolchain.toml            # pinned toolchain (added in Phase 1)
+├── rustfmt.toml
+├── clippy.toml
+├── deny.toml                      # cargo-deny: licences, advisories, bans
+├── LICENSE                        # Apache-2.0 (existing)
+├── README.md
+├── CONTRIBUTING.md                # added when the first crate lands
+├── docs/
+│   ├── README.md                  # index + deliverable traceability
+│   ├── 00-audit/
+│   ├── 01-architecture/
+│   ├── 02-interop/
+│   ├── 03-decisions/              # ADRs, immutable once accepted
+│   └── 04-roadmap/
+├── crates/
+│   ├── moonln-abi-types/          # L0  POD layout, error codes, versions
+│   ├── moonln-core/               # L1  values, heap, GC, handles, context
+│   ├── moonln-code/               # L2  MoIR, encoding, verifier
+│   ├── moonln-loader/             # L2  containers, linking
+│   ├── moonln-vm/                 # L3  interpreter
+│   ├── moonln-aot/                # L3  AOT compiler (Phase 4)
+│   ├── moonln-jit/                # L3  deferred (Phase 7, feature-gated)
+│   ├── moonln-services/           # L4  capabilities, schedulers, tracing sinks
+│   ├── moonln-host/               # L5  Rust embedding API (composition root)
+│   ├── moonln-abi/                # L5  C facade + moonln.h
+│   ├── moonln-debug/              # L5  inspection protocol
+│   ├── moonln-cli/                # L5  run / verify / inspect / bench
+│   └── moonln-netmoon/            # L5  optional .NET bridge (Phase 6)
+├── ffi/
+│   ├── include/moonln.h           # canonical C header (Tier 1)
+│   ├── include/moonln_version.h
+│   └── tests/                     # C conformance programs, compiled with cc
+├── bindings/
+│   └── csharp/
+│       ├── MoonLn.Runtime/        # SafeHandle wrappers, marshalling, errors
+│       └── MoonLn.Runtime.Tests/
+├── tools/
+│   └── check_docs.py              # documentation integrity check (links, tables, ids)
+├── tests/
+│   ├── conformance/               # language + IR conformance runner
+│   ├── differential/              # interpreter vs AOT equivalence
+│   ├── gc-stress/
+│   ├── abi/                       # symbol surface, layout, version negotiation
+│   └── architecture/              # dependency-direction and purity tests
+├── benches/
+│   ├── corpus/                    # .moonpkg fixtures with known outputs
+│   └── harness/                   # startup, call, GC, dispatch benchmarks
+├── examples/
+│   ├── embed-rust/
+│   ├── embed-c/
+│   └── embed-csharp/
+└── .github/workflows/
+    ├── ci.yml                     # fmt, clippy, test, doc, architecture tests
+    ├── no-dotnet.yml              # proves the .NET-free path
+    ├── fuzz.yml                   # nightly fuzz targets
+    └── release.yml                # versioned artifacts + changelog gate
+```
+
+## 3. Naming conventions
+
+| Element | Convention | Example |
+| --- | --- | --- |
+| Crate | `moonln-<component>`, hyphens | `moonln-loader` |
+| Rust crate import name | `moonln_<component>` | `moonln_loader` |
+| C symbol | `moonln_<object>_<verb>` | `moonln_context_create` |
+| C type | `moonln_<object>_t` | `moonln_context_t` |
+| Error code | `MOONLN_E_<CONDITION>` | `MOONLN_E_VERIFY` |
+| Capability id | dotted, namespaced, lower case | `fs.read:/data` |
+| Module file | `<name>-<version>.mobc` | `math-1.2.0.mobc` |
+| Package file | `<name>-<version>.moonpkg` | `game-0.1.0.moonpkg` |
+| ADR | `ADR-NNNN-<slug>.md` | `ADR-0004-c-abi-boundary.md` |
+
+C symbols are prefixed because C has no namespaces; Rust crates are hyphenated
+because that is the ecosystem convention; the two must not be mixed.
+
+## 4. Stability tiers per directory
+
+| Directory | Tier | Publishing |
+| --- | --- | --- |
+| `ffi/include/` | 1 | Distributed with every release; changes require a changelog entry and a symbol-surface test update. |
+| `crates/moonln-abi-types`, `crates/moonln-code` (wire format) | 1 | Versioned with the runtime; breaking change = major version. |
+| `crates/moonln-host`, `crates/moonln-services`, `bindings/csharp` | 2 | Semver; pre-1.0 breaks documented. |
+| Everything else under `crates/` | 3 | Not published; may change at will. |
+
+`[RECOMMENDED]` Publish nothing to crates.io until the ABI is stable at 1.0.
+Internal consumers use path or git dependencies. Publishing a Tier-3 crate
+creates an accidental contract.
+
+## 5. Workspace configuration
+
+* One shared `[workspace.lints]` block: `unsafe_code = "forbid"` by default,
+  with per-crate opt-in through `[lints]` overrides — the allow-list is then
+  visible in code, not only in documentation.
+* `[profile.release]`: `lto = "thin"`, `codegen-units = 1` for shipped runtime
+  artifacts; a separate `bench` profile with debug symbols.
+* `panic = "abort"` is **not** used for the runtime library: the ABI relies on
+  `catch_unwind` to convert panics into error codes. The CLI may use `abort`.
+* `resolver = "2"`; edition pinned per workspace.
+* `rust-version` (MSRV) declared explicitly and tested in CI.
+
+## 6. Documentation conventions
+
+| Document type | Location | Mutability |
+| --- | --- | --- |
+| Architecture specification | `docs/01-architecture/` | Living; edited with the design. |
+| ADR | `docs/03-decisions/` | **Immutable once accepted.** Superseded by a new ADR that links back. |
+| Roadmap | `docs/04-roadmap/` | Living; phase gates updated as they close. |
+| Crate-level design notes | `docs/` or crate `README.md` | Living. |
+| API docs | Rustdoc / generated C docs | Generated in CI, published per release. |
+
+Every document states its status and whether it contains confirmed
+requirements, recommendations or open decisions. Documents that cannot be
+distinguished this way will be rejected in review (`C-21`).
+
+## 7. What must never appear in this repository
+
+| Forbidden content | Reason |
+| --- | --- |
+| A second interpreter or VM | Violates the singular-runtime rule (`C-02`, `D-04`). |
+| Luna Script parser or type checker | `D-03`. |
+| Framework features (scenes, windows, HTTP clients) | `P2`. |
+| A `moonln.h` symbol with no implementation and no test | Placeholder prohibition (`C-23`). |
+| A crate whose only content is `todo!()` | Same. |
+| Vendored third-party source without a recorded provenance decision | `R-12`. |
+
+## 8. Branching and release model (proposal)
+
+* Trunk-based: `main` is always releasable; work happens on short-lived branches.
+* Release tags `vMAJOR.MINOR.PATCH`; pre-1.0, `MINOR` may break Tier-2 surfaces
+  and `PATCH` never does.
+* The ABI version is independent of the crate version and is bumped only when
+  Tier-1 layout or semantics change.
+* Changelog is generated from commits but reviewed by a human before tagging.
+* No long-lived release branches before 1.0.
+
+## 9. First files to add when implementation starts (Phase 1/2)
+
+In order, each with a reason — no empty scaffolding:
+
+1. `rust-toolchain.toml`, `rustfmt.toml`, `clippy.toml`, `deny.toml` — the
+   toolchain gap is a recorded risk (`R-10`).
+2. `Cargo.toml` workspace with `moonln-abi-types` only, containing real POD types
+   and their layout tests.
+3. `tests/architecture/` dependency checks, written before there are enough
+   crates to violate them.
+4. `ffi/include/moonln.h` with the version-negotiation functions only, plus the
+   C conformance program that calls them.
+5. `moonln-core` with value representation and heap, plus GC stress harness.
+
+Anything not on this list waits for the phase that needs it.

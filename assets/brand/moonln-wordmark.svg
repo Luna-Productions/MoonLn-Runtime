@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 160" role="img" aria-labelledby="t">
+  <title id="t">MoonLn wordmark</title>
+  <g fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="butt" stroke-linejoin="miter">
+    <path d="M10 128 V28 L48 92 L86 28 V128"/>
+    <circle cx="146.5" cy="96" r="26.5"/>
+    <circle cx="233.5" cy="96" r="26.5"/>
+    <path d="M294 128 V94 A26.5 26.5 0 0 1 347 94 V128"/>
+    <path d="M381 28 V128 H449"/>
+    <path d="M483 128 V94 A26.5 26.5 0 0 1 536 94 V128"/>
+  </g>
+</svg>

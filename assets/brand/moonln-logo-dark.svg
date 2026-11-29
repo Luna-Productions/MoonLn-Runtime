@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 210" role="img" aria-labelledby="t">
+  <title id="t">MoonLn</title>
+  <defs>
+    <path id="m" d="M0 228.13 L115 15.8 Q123.53 0.05 133.1 15.29 L220.62 154.59 L295.53 4.77 L338.47 26.23 L233.43 236.31 Q225.38 252.41 215.81 237.17 L126.47 94.95 L42 250.87 Z"/>
+    <clipPath id="mc"><use href="#m"/></clipPath>
+  </defs>
+  <g transform="translate(0 19) scale(0.66)">
+    <use href="#m" fill="#9B6BFF"/>
+    <path fill="#5B21C9" clip-path="url(#mc)" d="M-30.6 175.7 L308 -37.1 L413.6 131 L75 343.8 Z"/>
+  </g>
+  <g transform="translate(277 24)" fill="none" stroke="#F5F2FF" stroke-width="15" stroke-linecap="butt" stroke-linejoin="miter">
+    <path d="M10 128 V28 L48 92 L86 28 V128"/>
+    <circle cx="146.5" cy="96" r="26.5"/>
+    <circle cx="233.5" cy="96" r="26.5"/>
+    <path d="M294 128 V94 A26.5 26.5 0 0 1 347 94 V128"/>
+    <path d="M381 28 V128 H449"/>
+    <path d="M483 128 V94 A26.5 26.5 0 0 1 536 94 V128"/>
+  </g>
+</svg>
