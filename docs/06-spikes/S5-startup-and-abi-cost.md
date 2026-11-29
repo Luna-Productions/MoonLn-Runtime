@@ -34,6 +34,15 @@ Three measurements:
 | `moonln_abi_version`, through `dlsym` | 2.68 ns |
 | `moonln_status_name`, through `dlsym` | 2.36 ns |
 | `dlopen` + `dlclose` | 155.5 µs |
+| Empty .NET 8 console app, median of 40 spawns (added later) | 33 ms |
+
+The .NET figure was measured after the report was first written, by
+`bindings/csharp/measure-startup.sh`, raw output in
+[`spikes/results/s5-dotnet.txt`](../../spikes/results/s5-dotnet.txt). It is
+included here because it settles a design question the other rows cannot: whether
+routing other languages through a .NET host is affordable. At 33 ms against
+0.78 ms, it is not, which is the measurement behind
+[ADR-0015](../03-decisions/ADR-0015-language-bridge-scope.md).
 
 ## 4. Limitations
 

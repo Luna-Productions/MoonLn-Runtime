@@ -13,8 +13,9 @@ dismissed too quickly. Reviewing the ADRs is the work.
 | Phase | What is accepted |
 | --- | --- |
 | Now | Documentation, ADRs, spikes, the C header contract, CI and tooling |
-| Phase 1+ | Rust crates, tests, benchmarks, C conformance programs |
-| Phase 5+ | .NetMoon, C# bindings |
+| Phase 1+ | Rust crates, tests, benchmarks, C and C++ conformance programs |
+| Now, limited | The .NET binding in `bindings/csharp`: it may only wrap symbols the header already declares ([ADR-0015](docs/03-decisions/ADR-0015-language-bridge-scope.md)) |
+| Phase 6 | .NetMoon: .NET-side runtime services, hosting, guest calls into .NET |
 
 ## Before you start
 
@@ -60,6 +61,15 @@ c++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -fsyntax-only \
 cc  -std=c11 -I ffi/include ffi/tests/abi_call.c \
     target/release/libmoonln_abi.a -lpthread -ldl -lm -o /tmp/abi_call \
     && /tmp/abi_call
+```
+
+The .NET binding has its own two commands, and they are only needed when you
+touch `bindings/csharp`:
+
+```bash
+dotnet build bindings/csharp/MoonLn.Runtime/MoonLn.Runtime.csproj -c Release
+MOONLN_ABI_PATH="$PWD/target/release/libmoonln_abi.so" \
+  dotnet run --project bindings/csharp/MoonLn.Runtime.Tests -c Release
 ```
 
 The Rust toolchain is pinned by `rust-toolchain.toml`; `rustup` installs it on

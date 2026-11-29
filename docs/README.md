@@ -16,13 +16,15 @@ read in order the first time, and used as a reference afterwards.
 | 7 | [Interoperability design](02-interop/interoperability-design.md) | How do C, C# and other languages talk to the runtime? |
 | 8 | [Error, trap and diagnostic model](02-interop/error-model.md) | What does each status code mean, who fixes it, and is the Context still usable? |
 | 9 | [Luna Script integration](02-interop/luna-script-integration.md) | What does first-class integration mean, concretely? |
-| 10 | [Derivative language architecture](02-interop/derivative-language-architecture.md) | How can third parties specialise Luna Script without fragmenting the runtime? |
-| 11 | [Execution model comparison](03-decisions/execution-model-comparison.md) | Why interpreter + AOT, and why not JIT first? |
-| 12 | [ADR index](03-decisions/ADR-index.md) | The decisions, their status and the process |
-| 13 | [Implementation status](00-audit/implementation-status.md) | What is actually built and tested today, as opposed to specified? |
-| 14 | [Spike reports](06-spikes/README.md) | What did the five experiments measure, and what did they conclude? |
-| 15 | [Roadmap](04-roadmap/development-roadmap.md) | What happens in which order, and what proves each phase is done? |
-| 16 | [Visual identity](05-brand/identity.md) | What is the logo system, and what was wrong with the previous artwork? |
+| 10 | [Luna Script bootstrap](02-interop/luna-script-bootstrap.md) | What does the runtime owe before the language can be built, and what can start today? |
+| 11 | [Language bridges](02-interop/language-bridges.md) | Which languages have a bridge, which have a recipe, and why C# is not a hub? |
+| 12 | [Derivative language architecture](02-interop/derivative-language-architecture.md) | How can third parties specialise Luna Script without fragmenting the runtime? |
+| 13 | [Execution model comparison](03-decisions/execution-model-comparison.md) | Why interpreter + AOT, and why not JIT first? |
+| 14 | [ADR index](03-decisions/ADR-index.md) | The decisions, their status and the process |
+| 15 | [Implementation status](00-audit/implementation-status.md) | What is actually built and tested today, as opposed to specified? |
+| 16 | [Spike reports](06-spikes/README.md) | What did the five experiments measure, and what did they conclude? |
+| 17 | [Roadmap](04-roadmap/development-roadmap.md) | What happens in which order, and what proves each phase is done? |
+| 18 | [Visual identity](05-brand/identity.md) | What is the logo system, and what was wrong with the previous artwork? |
 
 ## Document status
 
@@ -37,9 +39,11 @@ read in order the first time, and used as a reference afterwards.
 | Interoperability design | Draft for review | Proposal |
 | Error, trap and diagnostic model | Draft for review | Proposal + code semantics for the ABI |
 | Luna Script integration | Draft for review | Proposal + contract requirements |
+| Luna Script bootstrap | Living | Prerequisite checklist + what is unblocked |
+| Language bridges | Living | What each bridge is, and what is deliberately absent |
 | Derivative architecture | Draft for review | Proposal + governance |
 | Execution model comparison | Analysis | Measurements pending (Phase 1 spikes) |
-| ADR-0001 … ADR-0004, ADR-0014 | **Proposed** | None accepted yet |
+| ADR-0001 … ADR-0004, ADR-0014, ADR-0015 | **Proposed** | None accepted yet |
 | Implementation status | Living | Verified state of the code, re-checked each phase |
 | Spike reports | Measured | Raw results plus limitations and recommendations |
 | Roadmap | Draft for review | Proposal |

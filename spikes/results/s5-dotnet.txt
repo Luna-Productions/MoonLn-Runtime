@@ -1,0 +1,16 @@
+# S5 addendum: .NET process start-up
+
+## Environment
+Linux 6.8.0-1055-gke x86_64
+cpu: AMD EPYC 9B14
+cores: 4
+dotnet: 8.0.404
+note: 40 spawns of an empty .NET 8 console app, wall clock, same host as S5
+
+## Raw output
+S5D dotnet_exec runs=40 min_ms=27.0 median_ms=33.0
+
+For comparison, from spikes/results/s5.txt:
+S5 exec rust runs=200 min_ms=0.714 median_ms=0.775
+S5 exec c runs=200 min_ms=0.515 median_ms=0.551
+S5 exec overhead_ms median=0.224

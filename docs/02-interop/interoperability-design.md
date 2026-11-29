@@ -195,10 +195,13 @@ directions and may ship either one first `[OPEN O-10]`:
 
 | Language | Path | Status |
 | --- | --- | --- |
-| C | Native, the ABI itself | Phase 2 |
-| C++ | Header-only RAII wrapper in `ffi/include/moonln.hpp` over the C ABI | Phase 3, if a consumer appears |
-| C# | `.NetMoon` | Phase 6 |
-| Others (Python, Swift, Kotlin, Go) | Community or partner bindings over the C ABI | Not planned by Luna Productions |
+| C | Native, the ABI itself | Working: `ffi/tests/abi_call.c`, 46 checks |
+| C++ | Header-only RAII wrapper in `ffi/include/moonln.hpp` over the C ABI | Conformance program working (`abi_call_cpp.cpp`, 10 checks); the RAII wrapper is Phase 3, if a consumer appears |
+| C#, F#, VB.NET, PowerShell | `bindings/csharp` over the C ABI; `.NetMoon` remains a separate Phase 6 concern | Working and limited: 55 checks, see [language bridges](language-bridges.md) |
+| Others (Python, Swift, Kotlin, Go, Node) | Community or partner bindings over the C ABI | Recipe only; not planned in this repository |
+
+`[CONFIRMED]` No language is routed through another language's runtime, so .NET is
+never a prerequisite for a non-.NET host ([ADR-0015](../03-decisions/ADR-0015-language-bridge-scope.md)).
 
 The C++ wrapper must be header-only and must not require exceptions to be
 enabled, so it works in game engines that disable them.

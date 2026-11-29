@@ -12,12 +12,15 @@
 //! 6. `unsafe` appears only in allow-listed crates, and always with a `SAFETY:`
 //!    comment;
 //! 7. the header's declared functions and the library's exported `moonln_`
-//!    symbols are the same set (needs `--lib`).
+//!    symbols are the same set (needs `--lib`);
+//! 8. the .NET binding calls only header-declared symbols, names every entry
+//!    point explicitly, and takes no package reference.
 //!
 //! Usage: `archcheck [--root DIR] [--lib PATH]`
 
 #![deny(missing_docs)]
 
+mod csharp;
 mod layers;
 mod manifest;
 mod symbols;
@@ -57,6 +60,7 @@ fn main() -> ExitCode {
     findings.extend(check_member_coverage(&root, &members));
     findings.extend(layers::check(&members));
     findings.extend(check_unsafe(&members));
+    findings.extend(check_csharp(&root));
 
     match library {
         Some(path) => findings.extend(check_symbols(&root, &path)),
@@ -76,6 +80,15 @@ fn main() -> ExitCode {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
+    }
+}
+
+/// Checks the .NET binding against the same header the C ABI is built from.
+fn check_csharp(root: &Path) -> Vec<String> {
+    let header_path = root.join("ffi").join("include").join("moonln.h");
+    match fs::read_to_string(&header_path) {
+        Ok(header) => csharp::check(root, &header),
+        Err(err) => vec![format!("{}: {err}", header_path.display())],
     }
 }
 

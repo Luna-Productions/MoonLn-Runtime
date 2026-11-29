@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The .NET binding for the MoonLn Tier-1 C ABI.
+
+    Scope, deliberately small (ADR-0015): this assembly wraps the C ABI and
+    nothing else. It does not model values, modules, contexts or errors beyond
+    the status codes the ABI already defines, because none of those exist yet in
+    the runtime. A binding that invents an object model would be a second
+    implementation of the runtime in C#.
+
+    netstandard2.0 is targeted so .NET Framework 4.8, PowerShell 5.1, F# and
+    VB.NET can consume it; net8.0 is targeted so the resolver below can honour
+    MOONLN_ABI_PATH. Whether both targets are kept is still open (O-10).
+  -->
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <AssemblyName>MoonLn.Runtime</AssemblyName>
+    <RootNamespace>MoonLn</RootNamespace>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The test project exercises the native-argument paths that the public API
+         deliberately hides. -->
+    <InternalsVisibleTo Include="MoonLn.Runtime.Tests" />
+  </ItemGroup>
+
+</Project>

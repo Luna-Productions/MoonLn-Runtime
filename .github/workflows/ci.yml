@@ -104,6 +104,22 @@ jobs:
               -lpthread -ldl -lm -o /tmp/abi_call_cpp
           /tmp/abi_call_cpp
 
+  csharp:
+    name: .NET binding
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: cargo build -p moonln-abi --release
+      - name: Build for netstandard2.0 and net8.0
+        run: dotnet build bindings/csharp/MoonLn.Runtime/MoonLn.Runtime.csproj -c Release
+      - name: Conformance tests against the real library
+        env:
+          MOONLN_ABI_PATH: ${{ github.workspace }}/target/release/libmoonln_abi.so
+        run: dotnet run --project bindings/csharp/MoonLn.Runtime.Tests -c Release
+
   no-dotnet:
     name: build without .NET
     runs-on: ubuntu-latest

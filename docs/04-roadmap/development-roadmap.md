@@ -287,7 +287,7 @@ invisible to everyone who does not use it.
 
 | # | Deliverable | Notes |
 | --- | --- | --- |
-| 6.1 | `bindings/csharp`: SafeHandle wrappers, marshalling, error mapping | Over the C ABI only |
+| 6.1 | `bindings/csharp`: SafeHandle wrappers, marshalling, error mapping | Over the C ABI only. **Sliced early in Phase 1**: the binding exists for the two implemented functions (55 conformance checks) because it was the cheapest way to prove that a second language can consume the ABI and that .NET stays optional ([ADR-0015](../03-decisions/ADR-0015-language-bridge-scope.md)). The SafeHandle work stays here, in Phase 6, because it needs contexts. |
 | 6.2 | Direction A: .NET hosts a Context | Depends on `O-10` |
 | 6.3 | Direction B: guest calls .NET via `dotnet.host` | Lazy load through `hostfxr`/`nethost` |
 | 6.4 | Managed object handle table and GC interaction | No raw managed pointers in Rust |

@@ -70,9 +70,10 @@ MoonLn-Runtime/
 │   └── tests/                     # abi_smoke.c: layout contract (compile only)
 │                                  # abi_call.c / abi_call_cpp.cpp: link and call
 ├── bindings/
-│   └── csharp/
-│       ├── MoonLn.Runtime/        # SafeHandle wrappers, marshalling, errors
-│       └── MoonLn.Runtime.Tests/
+│   └── csharp/                    # exists: thin P/Invoke over the C ABI
+│       ├── MoonLn.Runtime/        # Load, version check, status names, errors
+│       ├── MoonLn.Runtime.Tests/  # conformance against the real library
+│       └── measure-startup.sh     # S5 addendum: cost of a .NET process
 ├── tools/
 │   ├── doccheck/                  # exists: documentation integrity check (Rust)
 │   └── archcheck/                 # exists: architecture rules and ABI surface (Rust)

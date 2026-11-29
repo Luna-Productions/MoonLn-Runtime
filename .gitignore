@@ -1,2 +1,6 @@
 .openhands/
 target/
+
+# .NET build output
+bin/
+obj/

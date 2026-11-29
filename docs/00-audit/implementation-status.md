@@ -13,11 +13,12 @@ Last verified: Phase 1 completion, commit on `main` (see `git log`).
 | --- | --- | --- |
 | `crates/moonln-abi-types` | Status codes, failure classes, `Handle`, `Str`, `AbiVersion`, `Diagnostic`, version constants. No dependencies, no allocation, no `unsafe`. | 21 unit tests, including every struct offset and size |
 | `crates/moonln-abi` | `moonln_abi_version` and `moonln_status_name`, exported as `cdylib`, `staticlib` and `rlib`, each wrapped in `catch_unwind` | 7 unit tests; `ffi/tests/abi_call.c` (46 checks) and `abi_call_cpp.cpp` (10 checks) link the real library and call it |
-| `tools/archcheck` | Dependency direction, cycles, external dependencies in runtime crates, .NET optionality, `unsafe` allow-list and `SAFETY:` requirement, header/library symbol equality | 19 unit tests; runs clean on the workspace with `--lib` |
+| `tools/archcheck` | Dependency direction, cycles, external dependencies in runtime crates, .NET optionality, `unsafe` allow-list and `SAFETY:` requirement, header/library symbol equality, .NET binding rules (declared entry points, explicit `EntryPoint`, no `PackageReference`) | 26 unit tests; runs clean on the workspace with `--lib` |
+| `bindings/csharp` | `MoonLn.Runtime` over the Tier-1 ABI: `Load()` with host-side major check, `Version`, `StatusName`, typed errors. Multi-targets `netstandard2.0` and `net8.0`, no NuGet dependency | `MoonLn.Runtime.Tests` runs 55 checks against the real library and parses the header to derive the codes and names; exit code 1 on drift |
 | `tools/doccheck` | Documentation integrity: links, anchors, tables, fences, requirement ids, reachability, ADR index | 5 unit tests; 25 documents, 0 problems |
 | Toolchain configuration | `rust-toolchain.toml` (1.100.1), `rustfmt.toml`, `clippy.toml`, `deny.toml`, workspace manifest with lints and profiles | `cargo fmt --check`, `cargo clippy -D warnings` and `cargo test` all clean locally |
 | C contract | `ffi/include/moonln.h`, `moonln_version.h` with compile-time layout assertions | Compiles as C11 and C++17 with `-Wall -Wextra -Wpedantic -Werror` |
-| CI | `.github/workflows/ci.yml`: toolchain, fmt, clippy, tests, docs, architecture, C/C++, .NET-free build, dependency policy | Written and run locally step by step; **not yet observed green on GitHub** |
+| CI | `.github/workflows/ci.yml`: toolchain, fmt, clippy, tests, docs, architecture, C/C++, .NET binding, .NET-free build, dependency policy | Written and run locally step by step; **not yet observed green on GitHub** |
 
 ## 2. Implemented but not adequately tested
 
@@ -27,6 +28,9 @@ Last verified: Phase 1 completion, commit on `main` (see `git log`).
 | `moonln_abi_version` forward compatibility | A larger `struct_size` is accepted and tested; a host built against a *newer* runtime reading the extra fields is not exercised, because no newer runtime exists. |
 | Panic path | `catch_unwind` is present on both entry points but no test forces a panic, because neither function can panic. The path is unverified until a fallible function exists. |
 | `deny.toml` | The policy is written and wired into CI; the workspace has no external dependencies yet, so the rules have not yet rejected anything. |
+| .NET binding on .NET Framework | `netstandard2.0` compiles, but only the `net8.0` asset is executed, on Linux. PowerShell 5.1 and .NET Framework 4.8 are unexercised, and `MOONLN_ABI_PATH` does not apply there. |
+| .NET binding on Windows and macOS | Library resolution has candidates for `moonln_abi.dll` and `libmoonln_abi.dylib`, but neither is tested. |
+| `moonln_status_class` | Does not exist, so the binding deliberately classifies nothing; every consumer would classify for itself. Recorded as the first ABI gap in [language bridges](../02-interop/language-bridges.md) §6. |
 
 ## 3. Documented but not implemented
 
@@ -43,7 +47,8 @@ described as "the runtime".
 | AOT / JIT | ADR-0002, ADR-0008 (reserved) | Prototype only (S3) |
 | Capability model | architecture spec §9 | Not started (Phase 2) |
 | `moonln-cli` | roadmap 2.7 | Not started |
-| .NetMoon | interop design §5 | Not started (Phase 6) |
+| .NetMoon | interop design §5, ADR-0012 (reserved) | Not started (Phase 6). The Phase 1 .NET binding is not .NetMoon: it wraps the C ABI and adds no .NET-side runtime services. |
+| Language bridge recipes (Python, Java, Go, Node) | [language bridges](../02-interop/language-bridges.md) | Documented only; no code in this repository, by policy |
 | Luna Script front-end | luna-script-integration | Not started; lives in a separate repository |
 | Benchmark harness (roadmap 1.11) | roadmap 1.11 | Not done. The five spikes produced one-off measurements; there is no `benches/` suite yet. |
 
