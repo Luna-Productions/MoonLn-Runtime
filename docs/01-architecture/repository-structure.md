@@ -179,7 +179,12 @@ distinguished this way will be rejected in review (`C-21`).
 
 ## 8. Branching and release model (proposal)
 
-* Trunk-based: `main` is always releasable; work happens on short-lived branches.
+* Trunk-based: `main` is always releasable; commits land on `main` directly.
+* Linear history: rebase or fast-forward, never a merge commit. An experiment
+  branch may exist, but it is discarded or rebased, not merged.
+* No pull-request gate. The trade-off is accepted deliberately: fewer process
+  steps in exchange for no review checkpoint, which raises the value of the
+  automated checks in CI and of the ADR process for design changes.
 * Release tags `vMAJOR.MINOR.PATCH`; pre-1.0, `MINOR` may break Tier-2 surfaces
   and `PATCH` never does.
 * The ABI version is independent of the crate version and is bumped only when

@@ -77,16 +77,19 @@ it needs a stable Rust toolchain and nothing else.
 5. On approval, set **Accepted** with the date. Accepted ADRs are then
    immutable: a later change is a new ADR that supersedes the old one.
 
-## Branches, commits, pull requests
+## Commits
 
-* Branch from `main`, one topic per branch: `docs/error-model`,
-  `ffi/header-layout`, `spike/value-representation`.
-* Commit subject in the imperative mood, under 72 characters; the body explains
-  *why*, not *what* — the diff already shows what.
-* Keep documentation and code that depend on each other in one pull request.
-* Do not push to `main` directly; it is protected by review.
-* A pull request that changes a requirement must update the register in the same
-  change.
+Work lands on `main` directly. There is no pull-request gate, by the owner's
+decision; review happens in the commit itself and in the design documents.
+
+* Commit on `main`. Keep the history **linear**: rebase, never merge. A merge
+  commit hides which change introduced a defect and makes `git bisect` ambiguous.
+* One topic per commit. Subject in the imperative mood, under 72 characters; the
+  body explains *why*, not *what* — the diff already shows what.
+* Keep documentation and code that depend on each other in the same commit.
+* A change that alters a requirement must update the register in the same commit.
+* Short-lived branches are allowed for experiments, but they are rebased and
+  fast-forwarded, not merged.
 
 ## What not to send
 
