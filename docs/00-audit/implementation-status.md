@@ -18,7 +18,7 @@ Last verified: Phase 1 completion, commit on `main` (see `git log`).
 | `tools/doccheck` | Documentation integrity: links, anchors, tables, fences, requirement ids, reachability, ADR index, ADR status agreement | 7 unit tests; 39 documents, 0 problems. Verified that a status changed in only one of its two places fails the run |
 | Toolchain configuration | `rust-toolchain.toml` (1.100.1), `rustfmt.toml`, `clippy.toml`, `deny.toml`, workspace manifest with lints and profiles | `cargo fmt --check`, `cargo clippy -D warnings` and `cargo test` all clean locally |
 | C contract | `ffi/include/moonln.h`, `moonln_version.h` with compile-time layout assertions | Compiles as C11 and C++17 with `-Wall -Wextra -Wpedantic -Werror` |
-| CI | `.github/workflows/ci.yml`: toolchain, fmt, clippy, tests, docs, architecture, C/C++, .NET binding, .NET-free build, dependency policy | Written and run locally step by step; **not yet observed green on GitHub** |
+| CI | `.github/workflows/ci.yml`: toolchain, fmt, clippy, tests, docs, architecture, C/C++, .NET binding, .NET-free build, dependency policy | **Green on GitHub** for all ten jobs (run 46321387834). The first run found three real defects, all fixed; see the commit log |
 
 ## 2. Implemented but not adequately tested
 
