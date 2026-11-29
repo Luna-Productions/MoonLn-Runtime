@@ -104,3 +104,41 @@ How the decision is checked: tests, lints, reviews, spikes.
 ## 7. Open questions
 What this ADR deliberately does not settle.
 ```
+
+## 7. What the decision owner must decide
+
+Six ADRs are **Proposed**. Each one blocks specific work, and none of them can be
+accepted by an agent on the owner's behalf (`C-21`). This section is the review
+sheet: the question, the evidence, and the consequence of refusal.
+
+| ADR | The question | Evidence to weigh | If rejected |
+| --- | --- | --- | --- |
+| [ADR-0001](ADR-0001-runtime-language-stack.md) | Do you accept Rust as the primary implementation language, C confined to the ABI, and C# confined to .NET integration? | The two Phase 1 crates are Rust and std-only; `archcheck` already enforces the boundary | The runtime's implementation language is re-opened; every later decision that assumes Rust (AOT backend, GC) is re-opened with it |
+| [ADR-0002](ADR-0002-execution-model.md) | Interpreter first, Cranelift AOT second, JIT deferred — is that the right order? | [S2](../06-spikes/S2-interpreter-throughput.md): interpreter 29–42× slower than C. [S3](../06-spikes/S3-cranelift.md): Cranelift within ~2× of C, compiles in <300 µs | Phase 3 has no engine to build; the language cannot run anywhere |
+| [ADR-0003](ADR-0003-memory-management.md) | A precise, non-moving tracing collector with handles across the ABI? | [S1](../06-spikes/S1-value-representation.md) and [S4](../06-spikes/S4-garbage-collection.md): mark-sweep pauses within 15% of compaction and never moves an object | The value representation, the handle table and the ABI's pointer rules are re-opened |
+| [ADR-0004](ADR-0004-c-abi-boundary.md) | Is a single C ABI the only universal boundary, with handles and version negotiation as specified? | Two functions implemented and called from C, C++ and C#; 46 + 10 + 55 conformance checks pass | There is no shared boundary: every language would bind the Rust API and .NET would stop being optional |
+| [ADR-0014](ADR-0014-errors-and-diagnostics.md) | Are failures values (status + diagnostic), is a trap distinct from a panic, and does a panic poison the Context? | `moonln_status_name` is implemented; codes 0–12 are frozen in the header | Error handling is invented per binding, and the four bindings will disagree |
+| [ADR-0015](ADR-0015-language-bridge-scope.md) | Is C# a binding rather than a hub, with other languages binding the C ABI directly? | [S5 addendum](../../spikes/results/s5-dotnet.txt): 33 ms of .NET start-up against 0.78 ms for Rust; the `no-dotnet` job already builds the workspace without .NET | A hub would make .NET mandatory for every host, contradicting `D-01` |
+
+### How to accept one
+
+1. Read the ADR; the evidence links above are the short version.
+2. Answer the question in §2 with a yes, a no, or a change.
+3. Set the status to **Accepted** with the date, and record who accepted it.
+4. Open the next item in the list: accepting ADR-0003 without ADR-0001 is
+   possible, but the reverse order leaves the GC design without a language.
+
+### What acceptance unblocks
+
+| Accepted | Unblocks |
+| --- | --- |
+| ADR-0001 | Phase 2 module skeleton |
+| ADR-0002 | Interpreter work (Phase 3) |
+| ADR-0003 | Heap and collector work (Phase 2) |
+| ADR-0004 | Any further ABI function; every binding |
+| ADR-0014 | `moonln_status_class`, diagnostics in the ABI |
+| ADR-0015 | No new work; it constrains how bindings are written |
+
+Accepting all six closes the Phase 1 exit criterion "ADR-0001…0004 reviewed; each
+is either Accepted or explicitly revised". The remaining Phase 1 gap is the
+benchmark harness (roadmap 1.11), which is work, not a decision.

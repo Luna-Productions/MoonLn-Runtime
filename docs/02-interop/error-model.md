@@ -13,6 +13,12 @@ failure allocates on the error path.
 This document defines what each code means, who is expected to fix it, whether
 the Context survives it, and how bindings should surface it.
 
+**Implementation state.** The codes and their names are implemented
+(`moonln_status_name`); the classes, the diagnostic record and poisoning are not.
+A binding therefore cannot classify a failure yet, and none of them pretends to:
+see [language bridges](language-bridges.md) §6. The state of each item is tracked
+in [implementation status](../00-audit/implementation-status.md).
+
 ## 1. Why a model, not just codes
 
 A code alone answers "what failed" but not "should I retry", "can I keep using

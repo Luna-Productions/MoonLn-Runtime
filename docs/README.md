@@ -3,11 +3,19 @@
 This directory holds the architectural baseline of MoonLn. It is written to be
 read in order the first time, and used as a reference afterwards.
 
+Two entry points matter more than the rest:
+
+* if you are **reviewing a decision**, read
+  [§7 of the ADR index](03-decisions/ADR-index.md#7-what-the-decision-owner-must-decide):
+  it lists the six decisions waiting for the owner, with the question each one
+  answers and what changes if it is rejected;
+* if a **term is unfamiliar**, read the [glossary](glossary.md).
+
 ## Reading order
 
 | # | Document | What it answers |
 | --- | --- | --- |
-| 1 | [Repository audit](00-audit/repository-audit.md) | What exists in this repository today? (Spoiler: a licence and a title.) |
+| 1 | [Repository audit](00-audit/repository-audit.md) | What did the repository contain before any of this work? A historical snapshot of the first commit, not a description of today. |
 | 2 | [Requirements, assumptions, risks](00-audit/requirements-and-risks.md) | What is confirmed, what is proposed, what is undecided, what could go wrong? |
 | 3 | [Architecture specification](01-architecture/architecture-specification.md) | What is MoonLn, what is it not, and how is it built? |
 | 4 | [Component boundaries](01-architecture/component-boundaries.md) | Which component owns which responsibility? |
@@ -25,6 +33,7 @@ read in order the first time, and used as a reference afterwards.
 | 16 | [Spike reports](06-spikes/README.md) | What did the five experiments measure, and what did they conclude? |
 | 17 | [Roadmap](04-roadmap/development-roadmap.md) | What happens in which order, and what proves each phase is done? |
 | 18 | [Visual identity](05-brand/identity.md) | What is the logo system, and what was wrong with the previous artwork? |
+| — | [Glossary](glossary.md) | What does this word mean, and which document defines it? Reference, not reading order. |
 
 ## Document status
 
@@ -48,6 +57,7 @@ read in order the first time, and used as a reference afterwards.
 | Spike reports | Measured | Raw results plus limitations and recommendations |
 | Roadmap | Draft for review | Proposal |
 | Visual identity | Draft for review | Proposal + audit of the supplied artwork |
+| Glossary | Living | Short definitions, each pointing at the document that owns it |
 
 ## Labels used throughout
 

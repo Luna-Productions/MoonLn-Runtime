@@ -114,7 +114,7 @@ Interpreter implementation, module format, any Luna Script work, any .NET code.
 | 1.1 | Toolchain and policy files | Done. `rust-toolchain.toml` pins 1.100.1; CI asserts that the pinned compiler is the one in use |
 | 1.2 | Workspace with `moonln-abi-types` | Done, plus `moonln-abi` (deliverable 1.10) |
 | 1.3 | Architecture checks | Done as `tools/archcheck`: layers, cycles, external dependencies, .NET optionality, `unsafe` policy, header/library symbols |
-| 1.4 | CI | Written as `.github/workflows/ci.yml` with nine jobs, including the .NET-free build. Every step was run locally; the workflow has not yet been observed green on GitHub |
+| 1.4 | CI | Written as `.github/workflows/ci.yml` with ten jobs, including the .NET-free build and the .NET binding. Every step was run locally; the workflow has not yet been observed green on GitHub |
 | 1.5–1.9 | Spikes S1–S5 | Done, with raw output committed under `spikes/results/` and a report per spike |
 | 1.10 | `moonln_abi_version`, `moonln_status_name`, C program | Done. `ffi/tests/abi_call.c` runs 46 checks against the built library; the C++ variant runs 10 |
 | 1.11 | Benchmark harness skeleton | **Not done.** The spikes measure once, by hand. A repeatable harness with a recorded baseline is still missing and is the first item of Phase 2 |

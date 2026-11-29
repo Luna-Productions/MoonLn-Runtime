@@ -60,3 +60,14 @@ cd spikes/s5-startup-abi && ./run.sh
 Each script prints its environment header, builds, runs, and tees the output into
 `spikes/results/`. S3 needs to fetch Cranelift from crates.io; the others need
 nothing beyond the pinned toolchain and a C compiler.
+
+One extra measurement lives outside the spike directories, because it needs the
+.NET SDK and the spikes deliberately do not:
+
+```bash
+bindings/csharp/measure-startup.sh    # writes spikes/results/s5-dotnet.txt
+```
+
+It measures the start-up of an empty .NET 8 process, for comparison with S5's
+Rust and C numbers. Its result is why no language is routed through .NET
+([ADR-0015](../03-decisions/ADR-0015-language-bridge-scope.md)).

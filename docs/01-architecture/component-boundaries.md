@@ -133,15 +133,16 @@ Backend choice (LLVM vs Cranelift) is an ADR, not an implementation detail; see
 | **Stability** | Tier 1. |
 | **Phase** | 2 |
 
-### 2.11 `bindings/csharp` — L5 (.NetMoon substrate)
+### 2.11 `bindings/csharp` — L5 (managed wrapper)
 
 | | |
 | --- | --- |
-| **Responsibility** | Managed wrapper over the C ABI: safe handle types, `IDisposable` lifetimes, delegate marshalling, async adapters, error-to-exception mapping. |
-| **Must not** | Be referenced by any Rust crate, or by any MoonLn build that does not opt in. |
+| **Responsibility** | Managed wrapper over the C ABI. **Exists in Phase 1 as a slice**: `Load` with a host-side major check, `Version`, `StatusName`, typed load/mismatch/status exceptions, `netstandard2.0` + `net8.0`, no NuGet dependency. The rest — safe handle types, `IDisposable` lifetimes, delegate marshalling, async adapters — arrives with the contexts it wraps. |
+| **Must not** | Be referenced by any Rust crate; re-implement runtime semantics (error classification, value model, execution); grow a package dependency. |
 | **Depends on** | The C ABI only. |
 | **Stability** | Tier 2. |
-| **Phase** | 6 |
+| **Phase** | 1 (slice), 6 (complete) |
+| **Enforced by** | `tools/archcheck` (declared entry points, explicit `EntryPoint`, no `PackageReference`); `bindings/csharp/MoonLn.Runtime.Tests`, 55 checks |
 
 ### 2.12 `moonln-netmoon` — L5 (optional bridge)
 

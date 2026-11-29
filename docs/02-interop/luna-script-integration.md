@@ -8,6 +8,11 @@ It deliberately does **not** specify Luna Script's syntax, type system or
 standard library. Those belong to the Luna Script project, and this repository
 must not invent them (`C-19`, `D-03`).
 
+This document describes the *target* contract. For what is already in place, what
+the runtime still owes, and what the language project can start on today, read
+[Luna Script bootstrap](luna-script-bootstrap.md) — it is the checklist that
+decides when compiler work can begin.
+
 ## 1. What "first-class" means
 
 A language is first-class in a runtime when it does not have to pretend to be a

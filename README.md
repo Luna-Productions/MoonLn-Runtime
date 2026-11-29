@@ -17,9 +17,10 @@ Moon PlayGame game framework
 MoonApp       application framework
 ```
 
-Luna Script has first-class, native integration with MoonLn. Other languages
-participate through .NetMoon and the C ABI. A Luna Script application does not
-require .NET.
+Luna Script has first-class, native integration with MoonLn, and it is a
+separate project: the language is built *on* the runtime, not inside it. Other
+languages participate through the C ABI, with .NetMoon for .NET interoperability.
+A Luna Script application does not require .NET.
 
 ## Status
 
@@ -39,10 +40,18 @@ it is checkable rather than described:
   direction, cycles, external dependencies in runtime crates, .NET optionality,
   the `unsafe` policy and the header/library symbol surface;
 * `tools/doccheck`, which validates the documentation on every push;
+* a .NET binding, [`bindings/csharp`](bindings/csharp/), which wraps that same
+  ABI and passes 55 conformance checks against the real library;
 * CI that builds with .NET removed from `PATH`, so the "Luna Script does not need
-  .NET" requirement is tested rather than asserted;
+  .NET" requirement is tested rather than asserted — and a separate job that
+  builds and tests the binding, so the two claims stay symmetric;
 * five technical spikes with committed measurements, which turned three open
   decisions from assumptions into evidence.
+
+What is deliberately **not** here: the Luna Script compiler, its parser, its
+standard library and .NetMoon. The
+[Luna Script bootstrap](docs/02-interop/luna-script-bootstrap.md) records what the
+runtime owes before that language work can start, and what can start today.
 
 Every ADR remains **Proposed**: Phase 1 produced the measurements, it did not
 close the decisions. The precise state, including what is documented but not
@@ -53,6 +62,22 @@ The visual identity has been refactored alongside the documentation: the logo is
 now a vector system with light, dark and monochrome variants, and the
 inconsistencies found in the previous artwork are recorded in
 [docs/05-brand/identity.md](docs/05-brand/identity.md).
+
+## Build and test
+
+Requires a C compiler and `rustup` (the toolchain is pinned by
+`rust-toolchain.toml`); the .NET SDK is only needed for `bindings/csharp`.
+
+```bash
+cargo test --workspace                     # Rust crates
+cargo run -p doccheck                      # documentation integrity
+cargo build -p moonln-abi --release && \
+  cargo run -p archcheck -- --lib target/release/libmoonln_abi.a   # architecture rules
+```
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the complete list, including the C, C++ and
+C# conformance programs. CI runs the same commands; nothing is checked only by
+hand.
 
 ## Architecture at a glance
 
@@ -85,6 +110,11 @@ for the diagrams.
 | [ADR-0003](docs/03-decisions/ADR-0003-memory-management.md) — precise non-moving tracing GC, handles across the ABI | Proposed |
 | [ADR-0004](docs/03-decisions/ADR-0004-c-abi-boundary.md) — single C ABI as the stable boundary | Proposed |
 | [ADR-0014](docs/03-decisions/ADR-0014-errors-and-diagnostics.md) — failures are values; traps are not exceptions; a panic poisons the Context | Proposed |
+| [ADR-0015](docs/03-decisions/ADR-0015-language-bridge-scope.md) — C# is a binding, not a hub; no language is routed through another's runtime | Proposed |
+
+Six decisions are waiting for the owner. The
+[review sheet](docs/03-decisions/ADR-index.md#7-what-the-decision-owner-must-decide)
+gives the question, the evidence and the consequence of refusal for each one.
 
 The comparison behind ADR-0002 is in
 [execution-model-comparison.md](docs/03-decisions/execution-model-comparison.md).
@@ -100,9 +130,13 @@ The comparison behind ADR-0002 is in
 | [Component boundaries](docs/01-architecture/component-boundaries.md) | Who owns what |
 | [Repository structure](docs/01-architecture/repository-structure.md) | Proposed layout |
 | [Interoperability](docs/02-interop/interoperability-design.md) | C ABI and .NetMoon |
+| [Language bridges](docs/02-interop/language-bridges.md) | Which languages can call MoonLn, and how |
 | [Error model](docs/02-interop/error-model.md) | Status codes, traps, diagnostics, what survives a failure |
 | [Luna Script integration](docs/02-interop/luna-script-integration.md) | Native integration contract |
+| [Luna Script bootstrap](docs/02-interop/luna-script-bootstrap.md) | What the runtime owes before the language can be built |
 | [Derivatives](docs/02-interop/derivative-language-architecture.md) | Profiles, dialects, compatibility |
+| [Implementation status](docs/00-audit/implementation-status.md) | What is built and tested, versus specified |
+| [Glossary](docs/glossary.md) | Every term, with the document that defines it |
 | [Roadmap](docs/04-roadmap/development-roadmap.md) | Phases, gates, exit criteria |
 | [Brand](docs/05-brand/identity.md) | Logo system, palette, and the audit of the previous artwork |
 | [Contributing](CONTRIBUTING.md) | How to propose a change, and the checks to run |
@@ -116,7 +150,11 @@ that crosses a boundary described in
 [component-boundaries.md](docs/01-architecture/component-boundaries.md) is an
 architecture change and needs an ADR first.
 
-No implementation is merged before the Phase 1 decision gate closes.
+Code that does not cross a boundary is welcome without an ADR: tests, bindings
+that only wrap declared symbols, documentation and tooling. What is not accepted
+is an implementation that decides an open question by accident — the six
+Proposed ADRs are open questions, and `archcheck` fails the build when code
+drifts from them.
 
 ## Licence
 
