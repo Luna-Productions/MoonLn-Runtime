@@ -6,7 +6,7 @@ read in order the first time, and used as a reference afterwards.
 Two entry points matter more than the rest:
 
 * if you are **reviewing a decision**, read
-  [§7 of the ADR index](03-decisions/ADR-index.md#7-what-the-decision-owner-must-decide):
+  [§6 of the ADR index](03-decisions/ADR-index.md#6-what-the-decision-owner-must-decide):
   it lists the six decisions waiting for the owner, with the question each one
   answers and what changes if it is rejected;
 * if a **term is unfamiliar**, read the [glossary](glossary.md).

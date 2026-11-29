@@ -63,5 +63,5 @@ not stop at the first failure. CI runs the same steps as separate jobs.
 ## Reading order, if you are new
 
 `README.md` → `docs/README.md` → `docs/glossary.md` when a term is unfamiliar →
-`docs/03-decisions/ADR-index.md` §7 when you want to know what is waiting for a
+`docs/03-decisions/ADR-index.md` §6 when you want to know what is waiting for a
 decision.

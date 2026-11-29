@@ -115,7 +115,7 @@ for the diagrams.
 | [ADR-0015](docs/03-decisions/ADR-0015-language-bridge-scope.md) — C# is a binding, not a hub; no language is routed through another's runtime | Proposed |
 
 Six decisions are waiting for the owner. The
-[review sheet](docs/03-decisions/ADR-index.md#7-what-the-decision-owner-must-decide)
+[review sheet](docs/03-decisions/ADR-index.md#6-what-the-decision-owner-must-decide)
 gives the question, the evidence and the consequence of refusal for each one.
 
 The comparison behind ADR-0002 is in
