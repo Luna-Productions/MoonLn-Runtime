@@ -1,0 +1,41 @@
+name: checks
+
+# Runs on the documentation-and-contract stage of the repository: a Rust
+# toolchain (preinstalled on GitHub runners) and a C compiler. No .NET.
+# The Rust workspace jobs are added in Phase 1 (roadmap 1.4).
+
+# Quoted so that YAML 1.1 parsers (which read bare `on` as boolean true) do not
+# misinterpret the trigger key.
+"on":
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    name: documentation integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure a Rust toolchain
+        run: command -v cargo >/dev/null 2>&1 || rustup default stable
+      - name: Unit tests for the checker
+        run: cargo test --quiet --manifest-path tools/doccheck/Cargo.toml
+      - name: Links, anchors, tables, fences, requirement ids, reachability
+        run: cargo run --quiet --manifest-path tools/doccheck/Cargo.toml
+
+  c-abi:
+    name: C ABI header
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile as C11 (warnings are errors)
+        run: >
+          cc -std=c11 -Wall -Wextra -Wpedantic -Werror -fsyntax-only
+          -I ffi/include ffi/tests/abi_smoke.c
+      - name: Compile as C++17 (warnings are errors)
+        run: >
+          c++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -fsyntax-only
+          -I ffi/include ffi/tests/abi_smoke.c

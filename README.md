@@ -36,6 +36,16 @@ Nothing in this repository claims that a feature exists. Confirmed requirements,
 technical recommendations and open decisions are labelled throughout
 (`CONFIRMED` / `RECOMMENDED` / `OPEN`), and every ADR is currently **Proposed**.
 
+Two things are already checkable rather than merely described:
+
+* the Tier-1 C ABI contract in [`ffi/include/moonln.h`](ffi/include/moonln.h)
+  (types, status codes, version negotiation — declarations only), compiled as
+  C11 and C++17 by CI, with its layout asserted in
+  [`ffi/tests/abi_smoke.c`](ffi/tests/abi_smoke.c);
+* the documentation itself, validated by
+  [`tools/doccheck`](tools/doccheck/) (Rust, no dependencies) on every push
+  (links, anchors, tables, requirement ids, reachability, ADR coverage).
+
 The visual identity has been refactored alongside the documentation: the logo is
 now a vector system with light, dark and monochrome variants, and the
 inconsistencies found in the previous artwork are recorded in
@@ -71,6 +81,7 @@ for the diagrams.
 | [ADR-0002](docs/03-decisions/ADR-0002-execution-model.md) — interpreter baseline + Cranelift AOT, JIT deferred | Proposed |
 | [ADR-0003](docs/03-decisions/ADR-0003-memory-management.md) — precise non-moving tracing GC, handles across the ABI | Proposed |
 | [ADR-0004](docs/03-decisions/ADR-0004-c-abi-boundary.md) — single C ABI as the stable boundary | Proposed |
+| [ADR-0014](docs/03-decisions/ADR-0014-errors-and-diagnostics.md) — failures are values; traps are not exceptions; a panic poisons the Context | Proposed |
 
 The comparison behind ADR-0002 is in
 [execution-model-comparison.md](docs/03-decisions/execution-model-comparison.md).
@@ -86,10 +97,13 @@ The comparison behind ADR-0002 is in
 | [Component boundaries](docs/01-architecture/component-boundaries.md) | Who owns what |
 | [Repository structure](docs/01-architecture/repository-structure.md) | Proposed layout |
 | [Interoperability](docs/02-interop/interoperability-design.md) | C ABI and .NetMoon |
+| [Error model](docs/02-interop/error-model.md) | Status codes, traps, diagnostics, what survives a failure |
 | [Luna Script integration](docs/02-interop/luna-script-integration.md) | Native integration contract |
 | [Derivatives](docs/02-interop/derivative-language-architecture.md) | Profiles, dialects, compatibility |
 | [Roadmap](docs/04-roadmap/development-roadmap.md) | Phases, gates, exit criteria |
 | [Brand](docs/05-brand/identity.md) | Logo system, palette, and the audit of the previous artwork |
+| [Contributing](CONTRIBUTING.md) | How to propose a change, and the checks to run |
+| [Security](SECURITY.md) | Reporting, scope, and the security model |
 
 ## Contributing to the architecture
 

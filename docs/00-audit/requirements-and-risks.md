@@ -73,6 +73,7 @@ These are not new wishes; they are consequences that the design must satisfy.
 | `P-08` | Derivatives defined by a versioned language profile plus compiler plugins; a shared conformance suite defines compatibility. | Lets third parties extend without fragmenting the runtime. | [Derivative architecture](../02-interop/derivative-language-architecture.md) |
 | `P-09` | `unsafe` Rust confined to designated FFI/engine crates, each with documented invariants, Miri and fuzzing in CI. | Memory safety is a stated priority and must be enforced, not assumed. | [Architecture spec §12](../01-architecture/architecture-specification.md) |
 | `P-10` | Monorepo for the runtime and its bindings; frameworks stay in their own repositories. | Atomic cross-cutting changes; frameworks keep independent release cadence. | [Repository structure](../01-architecture/repository-structure.md) |
+| `P-11` | The C header is a checked-in, human-reviewed contract that CI compiles as C11 and C++17; generator output is diffed against it, never treated as the contract. | A generator cannot be reviewed for intent, and a header nobody compiles drifts silently. | [ADR-0004](../03-decisions/ADR-0004-c-abi-boundary.md), [`ffi/include/moonln.h`](../../ffi/include/moonln.h) |
 
 ## 4. Open decisions
 
@@ -95,6 +96,7 @@ Each open decision has a decision criterion and a phase in which it must close.
 | `O-12` | Naming and trademark policy for community derivatives ("Luna Script" vs derived names). | Legal/brand review. | Phase 6 gate | Luna Productions |
 | `O-13` | Derivative registry: operated by Luna Productions, or a static Git-hosted list? | Operational cost vs control over naming and compatibility claims. | Phase 6 gate | Luna Productions |
 | `O-14` | May a dialect add syntax, or only restrict and annotate the base language? | Determines the compiler plugin API surface and how much tooling must support. | Phase 6 gate | Luna Script lead |
+| `O-15` | Do traps carry a guest stack trace through the ABI, or does the host symbolise from `ir_offset` and debug info? | A trace is far easier to read; copying frames on the failure path costs time and memory exactly when the process is already failing. | Phase 3 gate | Runtime lead |
 
 ## 5. Assumptions to validate
 

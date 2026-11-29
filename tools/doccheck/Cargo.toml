@@ -1,0 +1,11 @@
+[package]
+name = "doccheck"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Documentation integrity check for the MoonLn repository"
+
+[dependencies]
+
+[profile.release]
+strip = true

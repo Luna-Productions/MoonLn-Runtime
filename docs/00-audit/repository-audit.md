@@ -85,7 +85,7 @@ Verified on the audit host:
 | `rustc` / `cargo` | not installed | Rust work cannot be compiled or tested here yet. Phase 1 must add a pinned toolchain (`rust-toolchain.toml`) and CI. |
 | `gcc` | 14.2.0 (Debian) | C ABI header compilation and C consumer smoke tests are feasible now. |
 | `dotnet` | not installed | .NetMoon cannot be validated here; the .NET side must stay buildable without it in the default CI path. |
-| `python3` | 3.13.15 | Usable for documentation and structure checks. |
+| `python3` | 3.13.15 | Present, but no longer used: repository tooling is Rust ([structure §2.1](../01-architecture/repository-structure.md#21-tooling-language)). |
 
 ### 2.7 Structural gaps (relative to the intended project)
 
