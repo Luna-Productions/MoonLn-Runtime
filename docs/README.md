@@ -52,7 +52,7 @@ Two entry points matter more than the rest:
 | Language bridges | Living | What each bridge is, and what is deliberately absent |
 | Derivative architecture | Draft for review | Proposal + governance |
 | Execution model comparison | Analysis | Measurements pending (Phase 1 spikes) |
-| ADR-0001 … ADR-0004, ADR-0014, ADR-0015 | **Proposed** | None accepted yet |
+| ADRs (0001–0004, 0014, 0015) | Not repeated here | Status and evidence live in the [ADR index](03-decisions/ADR-index.md#3-index); this table deliberately holds no second copy to drift |
 | Implementation status | Living | Verified state of the code, re-checked each phase |
 | Spike reports | Measured | Raw results plus limitations and recommendations |
 | Roadmap | Draft for review | Proposal |

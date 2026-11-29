@@ -7,7 +7,8 @@
 //! 3. an unclosed code fence;
 //! 4. a requirement identifier referenced but not defined in the register;
 //! 5. a document under `docs/` unreachable from `docs/README.md`;
-//! 6. an ADR file missing from `docs/03-decisions/ADR-index.md`.
+//! 6. an ADR file missing from `docs/03-decisions/ADR-index.md`;
+//! 7. an ADR whose status disagrees with its row in that index.
 //!
 //! Standard library only: the check must run on a bare checkout, before any
 //! dependency is fetched.
@@ -24,6 +25,9 @@ const INDEX_DOC: &str = "docs/README.md";
 const ADR_DIR: &str = "docs/03-decisions";
 const ADR_INDEX: &str = "docs/03-decisions/ADR-index.md";
 const SKIP_DIRS: [&str; 4] = [".git", ".openhands", "node_modules", "target"];
+
+/// The four states an ADR may be in. Anything else is a typo or an invention.
+const STATUS_KEYWORDS: [&str; 4] = ["proposed", "accepted", "rejected", "superseded"];
 
 fn main() -> ExitCode {
     let root = std::env::args()
@@ -47,6 +51,7 @@ fn main() -> ExitCode {
     findings.extend(check_ids(&root, &docs));
     findings.extend(check_reachability(&root, &docs));
     findings.extend(check_adr_index(&root, &docs));
+    findings.extend(check_adr_status(&root, &docs));
 
     for finding in &findings {
         eprintln!("error: {finding}");
@@ -389,6 +394,96 @@ fn check_adr_index(root: &Path, docs: &HashMap<PathBuf, String>) -> Vec<String> 
     findings
 }
 
+/// Every ADR must state the same status in its own header and in its index row.
+/// The date may differ; the state may not. `docs/README.md` deliberately carries
+/// no per-ADR status, so there is no third copy to drift.
+fn check_adr_status(root: &Path, docs: &HashMap<PathBuf, String>) -> Vec<String> {
+    let index = root.join(ADR_INDEX);
+    let Some(index_text) = docs.get(&index) else {
+        return Vec::new();
+    };
+
+    let mut indexed: HashMap<PathBuf, String> = HashMap::new();
+    for line in prose(index_text).lines() {
+        let line = line.trim();
+        if !line.starts_with('|') {
+            continue;
+        }
+        let cells: Vec<&str> = line.trim_matches('|').split('|').map(str::trim).collect();
+        if cells.len() < 3 {
+            continue;
+        }
+        let Some(adr) = links(&index, line)
+            .into_iter()
+            .find(|link| is_adr_path(&link.target))
+        else {
+            continue;
+        };
+        // The index section precedes the review sheet, so the first row wins.
+        if indexed.contains_key(&adr.target) {
+            continue;
+        }
+        if let Some(keyword) = status_keyword(cells[2]) {
+            indexed.insert(adr.target.clone(), keyword);
+        }
+    }
+
+    let adr_dir = root.join(ADR_DIR);
+    let mut findings: Vec<String> = docs
+        .iter()
+        .filter(|(path, _)| {
+            **path != index && path.parent() == Some(adr_dir.as_path()) && is_adr_path(path)
+        })
+        .flat_map(|(path, text)| {
+            let name = display(root, path);
+            let Some(own) = adr_status(text) else {
+                return vec![format!("{name}: no `| Status |` row in the header table")];
+            };
+            if !STATUS_KEYWORDS.contains(&own.as_str()) {
+                return vec![format!(
+                    "{name}: status \"{own}\" is not one of Proposed, Accepted, Rejected, Superseded"
+                )];
+            }
+            match indexed.get(path) {
+                Some(listed) if *listed == own => Vec::new(),
+                Some(listed) => vec![format!(
+                    "{name}: says \"{own}\" but {ADR_INDEX} says \"{listed}\""
+                )],
+                None => vec![format!(
+                    "{name}: no status row in {ADR_INDEX}, so the two cannot be compared"
+                )],
+            }
+        })
+        .collect();
+    findings.sort();
+    findings
+}
+
+fn is_adr_path(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.starts_with("ADR-"))
+}
+
+/// The status keyword from an ADR's own `| Status | ... |` header row.
+fn adr_status(text: &str) -> Option<String> {
+    prose(text).lines().find_map(|line| {
+        let rest = line.trim().strip_prefix("| Status |")?;
+        status_keyword(rest.trim().trim_end_matches('|'))
+    })
+}
+
+/// First word of a status cell, without emphasis markers: `**Proposed** (awaiting
+/// review)` and `Proposed` both yield `proposed`.
+fn status_keyword(cell: &str) -> Option<String> {
+    let plain: String = cell.chars().filter(|c| *c != '*').collect();
+    let first = plain.split_whitespace().next()?;
+    let word: String = first
+        .trim_matches(|c: char| !c.is_ascii_alphabetic())
+        .to_lowercase();
+    (!word.is_empty()).then_some(word)
+}
+
 fn display(root: &Path, path: &Path) -> String {
     path.strip_prefix(root)
         .unwrap_or(path)
@@ -434,6 +529,40 @@ mod tests {
         assert_eq!(found[0].target, Path::new("docs/sub/page.md"));
         assert_eq!(found[0].anchor, "x");
         assert_eq!(found[1].anchor, "local");
+    }
+
+    #[test]
+    fn status_keyword_ignores_emphasis_and_annotations() {
+        assert_eq!(status_keyword("**Proposed**").as_deref(), Some("proposed"));
+        assert_eq!(
+            status_keyword("**Proposed** (awaiting review by the project owner)").as_deref(),
+            Some("proposed")
+        );
+        assert_eq!(
+            status_keyword("Proposed (spikes S1-S5)").as_deref(),
+            Some("proposed")
+        );
+        assert_eq!(
+            status_keyword("**Accepted** 2026-11-29, Gustavo").as_deref(),
+            Some("accepted")
+        );
+        assert_eq!(
+            status_keyword("**Superseded by ADR-0007**").as_deref(),
+            Some("superseded")
+        );
+        assert_eq!(status_keyword("  ").as_deref(), None);
+    }
+
+    #[test]
+    fn adr_status_reads_only_the_header_row() {
+        let text = "| Field | Value |\n| --- | --- |\n| Status | **Proposed** |\n\n\
+                    Status unchanged: **Accepted**, because of reasons.\n";
+        assert_eq!(adr_status(text).as_deref(), Some("proposed"));
+        assert_eq!(
+            adr_status("| Status | **Accepted** 2026-11-29 |\n").as_deref(),
+            Some("accepted")
+        );
+        assert_eq!(adr_status("no header table here\n"), None);
     }
 
     #[test]

@@ -90,30 +90,25 @@ sheet: the question, the evidence, and the consequence of refusal.
 
 1. Read the ADR; the evidence links above are the short version.
 2. Answer the question in §2 with a yes, a no, or a change.
-3. Record the acceptance in **three** places — there is no command for this, and
-   nothing will remind you if you miss one:
-   * the ADR itself, line 5 of its header table;
-   * the status column of its row in [§3](#3-index) below;
-   * the summary row in [the documentation index](../README.md).
-
-   For example, accepting ADR-0004:
+3. Record the acceptance in **two** places, which `doccheck` then requires to
+   agree:
 
    ```diff
+   # 1. the ADR itself, line 5 of its header table
    # docs/03-decisions/ADR-0004-c-abi-boundary.md
    -| Status | **Proposed** |
    +| Status | **Accepted** 2026-11-29, Gustavo |
 
-   # docs/03-decisions/ADR-index.md  (§3 table, third column)
+   # 2. the status column of its row in §3 of this file
    -| ... | C ABI as Tier 1; handles; versioning; error model | Proposed | Phase 1 |
    +| ... | C ABI as Tier 1; handles; versioning; error model | Accepted 2026-11-29 | Phase 1 |
-
-   # docs/README.md  (Document status table)
-   -| ADR-0001 … ADR-0004, ADR-0014, ADR-0015 | **Proposed** | None accepted yet |
-   +| ADR-0004 | **Accepted** 2026-11-29 | The rest remain Proposed |
    ```
 
-   `doccheck` verifies that every ADR is listed in this index, but it does not
-   compare the three status strings; a half-recorded acceptance still builds.
+   `doccheck` compares the first word of both cells and fails the build when they
+   differ, so a half-recorded acceptance is an error, not a stale document. The
+   date may be written in one place only; the state may not. `docs/README.md`
+   deliberately carries no per-ADR status, so there is no third copy to drift.
+
 4. Once an ADR is **Accepted** it is frozen: a changed decision is a new ADR that
    supersedes it, never an edit to the accepted text.
 5. Open the next item in the list: accepting ADR-0003 without ADR-0001 is

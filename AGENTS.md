@@ -58,6 +58,7 @@ not stop at the first failure. CI runs the same steps as separate jobs.
 | `archcheck: not declared in ffi/include/moonln.h` | A `DllImport` naming a symbol the header does not have |
 | `archcheck: symbol in the library but not the header` | An export without a declaration, or the reverse |
 | `doccheck: not reachable from docs/README.md` | A new document without an index row |
+| `doccheck: says "accepted" but ... says "proposed"` | An ADR's status was changed in one of its two places; change the other, or revert |
 | `doccheck: missing anchor` | A link to a heading that does not exist; anchors are slugified headings |
 
 ## Reading order, if you are new
