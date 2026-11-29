@@ -14,12 +14,13 @@ read in order the first time, and used as a reference afterwards.
 | 5 | [Dependency and integration model](01-architecture/dependency-model.md) | What may depend on what, and how do products embed the runtime? |
 | 6 | [Repository structure](01-architecture/repository-structure.md) | Where does the code go? |
 | 7 | [Interoperability design](02-interop/interoperability-design.md) | How do C, C# and other languages talk to the runtime? |
-| 8 | [Luna Script integration](02-interop/luna-script-integration.md) | What does first-class integration mean, concretely? |
-| 9 | [Derivative language architecture](02-interop/derivative-language-architecture.md) | How can third parties specialise Luna Script without fragmenting the runtime? |
-| 10 | [Execution model comparison](03-decisions/execution-model-comparison.md) | Why interpreter + AOT, and why not JIT first? |
-| 11 | [ADR index](03-decisions/ADR-index.md) | The decisions, their status and the process |
-| 12 | [Roadmap](04-roadmap/development-roadmap.md) | What happens in which order, and what proves each phase is done? |
-| 13 | [Visual identity](05-brand/identity.md) | What is the logo system, and what was wrong with the previous artwork? |
+| 8 | [Error, trap and diagnostic model](02-interop/error-model.md) | What does each status code mean, who fixes it, and is the Context still usable? |
+| 9 | [Luna Script integration](02-interop/luna-script-integration.md) | What does first-class integration mean, concretely? |
+| 10 | [Derivative language architecture](02-interop/derivative-language-architecture.md) | How can third parties specialise Luna Script without fragmenting the runtime? |
+| 11 | [Execution model comparison](03-decisions/execution-model-comparison.md) | Why interpreter + AOT, and why not JIT first? |
+| 12 | [ADR index](03-decisions/ADR-index.md) | The decisions, their status and the process |
+| 13 | [Roadmap](04-roadmap/development-roadmap.md) | What happens in which order, and what proves each phase is done? |
+| 14 | [Visual identity](05-brand/identity.md) | What is the logo system, and what was wrong with the previous artwork? |
 
 ## Document status
 
@@ -32,10 +33,11 @@ read in order the first time, and used as a reference afterwards.
 | Dependency model | Draft for review | Proposal |
 | Repository structure | Draft for review | Proposal |
 | Interoperability design | Draft for review | Proposal |
+| Error, trap and diagnostic model | Draft for review | Proposal + code semantics for the ABI |
 | Luna Script integration | Draft for review | Proposal + contract requirements |
 | Derivative architecture | Draft for review | Proposal + governance |
 | Execution model comparison | Analysis | Measurements pending (Phase 1 spikes) |
-| ADR-0001 … ADR-0004 | **Proposed** | None accepted yet |
+| ADR-0001 … ADR-0004, ADR-0014 | **Proposed** | None accepted yet |
 | Roadmap | Draft for review | Proposal |
 | Visual identity | Draft for review | Proposal + audit of the supplied artwork |
 
@@ -76,6 +78,20 @@ Plus one artefact the brief required as a precondition:
 | --- | --- |
 | Repository audit | [00-audit/repository-audit.md](00-audit/repository-audit.md) |
 
+## Supporting artefacts
+
+Documents describe the contract; these files make parts of it checkable.
+
+| Artefact | Purpose |
+| --- | --- |
+| [`ffi/include/moonln.h`](../ffi/include/moonln.h) | Tier-1 C ABI: status codes, POD types, version negotiation. Declarations only — no implementation exists. |
+| [`ffi/tests/abi_smoke.c`](../ffi/tests/abi_smoke.c) | Compile-time contract test: struct sizes, field offsets, code values, C++ compatibility. |
+| [`tools/check_docs.py`](../tools/check_docs.py) | Documentation integrity: links, anchors, tables, fences, requirement ids, reachability, ADR coverage. |
+| [`.github/workflows/checks.yml`](../.github/workflows/checks.yml) | Runs both of the above on every push and pull request. |
+| [`assets/brand/`](../assets/brand/) | Logo system and preview gallery. |
+| [`SECURITY.md`](../SECURITY.md) | Vulnerability reporting, scope, security model. |
+| [`CONTRIBUTING.md`](../CONTRIBUTING.md) | How to propose a change, and which checks to run. |
+
 ## What this documentation does not contain
 
 * Any claim that the runtime exists.
@@ -103,9 +119,11 @@ python3 tools/check_docs.py
 ```
 
 It fails on a broken relative link or heading anchor, a table with inconsistent
-columns, an unbalanced code fence, and a requirement identifier (`C-*`, `D-*`,
+columns, an unbalanced code fence, a requirement identifier (`C-*`, `D-*`,
 `P-*`, `O-*`, `A-*`, `R-*`) that is referenced but not defined in
-[requirements-and-risks.md](00-audit/requirements-and-risks.md).
+[requirements-and-risks.md](00-audit/requirements-and-risks.md), a document that
+is not reachable from this index, and an ADR that is missing from the
+[ADR index](03-decisions/ADR-index.md).
 
 This exists because documentation is treated as part of the product
 (principle P10, constraint D-08): a specification that points at a document that

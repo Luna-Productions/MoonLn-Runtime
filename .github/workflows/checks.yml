@@ -1,0 +1,39 @@
+name: checks
+
+# Runs on the documentation-only repository: no Rust or .NET toolchain needed.
+# Rust jobs are added in Phase 1 together with the workspace (roadmap 1.4).
+
+# Quoted so that YAML 1.1 parsers (which read bare `on` as boolean true) do not
+# misinterpret the trigger key.
+"on":
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    name: documentation integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Links, anchors, tables, code fences, requirement ids
+        run: python3 tools/check_docs.py
+
+  c-abi:
+    name: C ABI header
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile as C11 (warnings are errors)
+        run: >
+          cc -std=c11 -Wall -Wextra -Wpedantic -Werror -fsyntax-only
+          -I ffi/include ffi/tests/abi_smoke.c
+      - name: Compile as C++17 (warnings are errors)
+        run: >
+          c++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -fsyntax-only
+          -I ffi/include ffi/tests/abi_smoke.c

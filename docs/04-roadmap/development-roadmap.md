@@ -54,7 +54,12 @@
 | Execution model comparison | [03-decisions/execution-model-comparison.md](../03-decisions/execution-model-comparison.md) |
 | ADR-0001…0004 | [03-decisions/](../03-decisions/ADR-index.md) |
 | Visual identity system | [05-brand/identity.md](../05-brand/identity.md), [assets/brand/](../../assets/brand/) |
+| Error, trap and diagnostic model | [02-interop/error-model.md](../02-interop/error-model.md) |
+| ADR-0014 (errors and diagnostics) | [03-decisions/ADR-0014](../03-decisions/ADR-0014-errors-and-diagnostics.md) |
+| C ABI contract: types, status codes, version negotiation | [`ffi/include/moonln.h`](../../ffi/include/moonln.h), layout test in [`ffi/tests/abi_smoke.c`](../../ffi/tests/abi_smoke.c) |
+| Repository policies | [`SECURITY.md`](../../SECURITY.md), [`CONTRIBUTING.md`](../../CONTRIBUTING.md) |
 | Documentation integrity check | [tools/check_docs.py](../../tools/check_docs.py) |
+| CI for documentation and the C header | [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) |
 
 **Exit criteria met:** the repository's actual state is recorded without
 invention; proposals are labelled as proposals; every brief deliverable has a
@@ -77,13 +82,13 @@ of building and testing Rust, C and (separately) C#.
 | 1.1 | `rust-toolchain.toml`, `rustfmt.toml`, `clippy.toml`, `deny.toml` | Fixes the toolchain gap (`R-10`) and pins the supply-chain policy |
 | 1.2 | Workspace `Cargo.toml` with `moonln-abi-types` only | Real POD types + layout tests; nothing else |
 | 1.3 | `tests/architecture/` dependency checks | Written before there is anything to violate |
-| 1.4 | CI: fmt, clippy, test, doc, architecture tests, `no-dotnet` job, `tools/check_docs.py` | The .NET-free path is proven from the first commit; documentation drift is caught mechanically |
+| 1.4 | CI: fmt, clippy, test, doc, architecture tests, `no-dotnet` job | The .NET-free path is proven from the first commit. Documentation and header checks already run; the Rust jobs join them with the workspace |
 | 1.5 | Spike S1 — value representation | Produces `O-03` decision |
 | 1.6 | Spike S2 — register VM dispatch throughput | Produces `O-01` evidence |
 | 1.7 | Spike S3 — Cranelift codegen quality | Informs ADR-0008 |
 | 1.8 | Spike S4 — non-moving GC pause/throughput | Produces `O-04` decision |
 | 1.9 | Spike S5 — startup and ABI round-trip cost | Informs the performance budgets |
-| 1.10 | `ffi/include/moonln.h` with version negotiation only + a C program that calls it | Proves the ABI toolchain works end to end |
+| 1.10 | Implement `moonln_abi_version` and `moonln_status_name` in `moonln-abi`, plus a C program that calls them | The header contract already exists and is compiled by CI; this deliverable proves the ABI toolchain works end to end, not just at compile time |
 | 1.11 | Benchmark harness skeleton with a recorded baseline | So later phases have a comparison point |
 
 ### Exit criteria

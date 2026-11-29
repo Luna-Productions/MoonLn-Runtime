@@ -37,12 +37,13 @@ MoonLn-Runtime/
 ├── deny.toml                      # cargo-deny: licences, advisories, bans
 ├── LICENSE                        # Apache-2.0 (existing)
 ├── README.md
-├── CONTRIBUTING.md                # added when the first crate lands
+├── CONTRIBUTING.md                # review process, local checks (exists)
+├── SECURITY.md                    # reporting, scope, security model (exists)
 ├── docs/
 │   ├── README.md                  # index + deliverable traceability
 │   ├── 00-audit/
 │   ├── 01-architecture/
-│   ├── 02-interop/
+│   ├── 02-interop/                # interop, error model, Luna Script, derivatives
 │   ├── 03-decisions/              # ADRs, immutable once accepted
 │   └── 04-roadmap/
 ├── crates/
@@ -63,6 +64,7 @@ MoonLn-Runtime/
 │   ├── include/moonln.h           # canonical C header (Tier 1)
 │   ├── include/moonln_version.h
 │   └── tests/                     # C conformance programs, compiled with cc
+│                                  # (abi_smoke.c exists: layout contract test)
 ├── bindings/
 │   └── csharp/
 │       ├── MoonLn.Runtime/        # SafeHandle wrappers, marshalling, errors
@@ -83,6 +85,7 @@ MoonLn-Runtime/
 │   ├── embed-c/
 │   └── embed-csharp/
 └── .github/workflows/
+    ├── checks.yml                 # exists: docs integrity + C/C++ header compile
     ├── ci.yml                     # fmt, clippy, test, doc, architecture tests
     ├── no-dotnet.yml              # proves the .NET-free path
     ├── fuzz.yml                   # nightly fuzz targets

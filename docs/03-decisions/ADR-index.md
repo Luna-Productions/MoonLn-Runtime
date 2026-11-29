@@ -25,7 +25,7 @@ Rules:
 | **Rejected** | Considered and refused; kept so it is not proposed again without new evidence. |
 | **Superseded by ADR-NNNN** | Replaced. Kept unchanged for history. |
 
-**Current state: no ADR is Accepted.** All four are *Proposed* and require review
+**Current state: no ADR is Accepted.** All five are *Proposed* and require review
 by the project owner (`C-21`, `C-25`).
 
 ## 3. Index
@@ -36,6 +36,7 @@ by the project owner (`C-21`, `C-25`).
 | [ADR-0002](ADR-0002-execution-model.md) | Execution model strategy | Proposed (spikes S1–S5) | Interpreter baseline, Cranelift AOT, JIT deferred | Phase 1 |
 | [ADR-0003](ADR-0003-memory-management.md) | Memory management strategy | Proposed (spikes S1, S4) | Precise non-moving tracing GC; handle table; representation open | Phase 1 |
 | [ADR-0004](ADR-0004-c-abi-boundary.md) | A single C ABI as the universal boundary | Proposed | C ABI as Tier 1; handles; versioning; error model | Phase 1 |
+| [ADR-0014](ADR-0014-errors-and-diagnostics.md) | Errors, traps and diagnostics at the boundary | Proposed | Failure classes; fixed-size diagnostics; trap vs panic; context poisoning | Phase 2 |
 
 ## 4. Planned ADRs (not yet written)
 
@@ -53,6 +54,9 @@ They are listed so that no decision is silently made in code review.
 | ADR-0011 | Hot reload scope | PlayGame requirements | 5 |
 | ADR-0012 | .NetMoon primary direction and packaging | .NetMoon requirements | 6 |
 | ADR-0013 | Dependency and supply-chain policy | Security review | 1 |
+
+Numbers 0005-0013 are reserved for the decisions above. New decisions that are
+not already planned take the next free number (currently 0015).
 
 ## 5. Process
 
