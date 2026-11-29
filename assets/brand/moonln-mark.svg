@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 338.5 252.5" role="img" aria-labelledby="t">
+  <title id="t">MoonLn mark</title>
+  <defs>
+    <path id="outline" d="M0 228.13 L115 15.8 Q123.53 0.05 133.1 15.29 L220.62 154.59 L295.53 4.77 L338.47 26.23 L233.43 236.31 Q225.38 252.41 215.81 237.17 L126.47 94.95 L42 250.87 Z"/>
+    <clipPath id="clip"><use href="#outline"/></clipPath>
+  </defs>
+  <use href="#outline" fill="#7B2CF5"/>
+  <path fill="#4A16A8" clip-path="url(#clip)" d="M-30.6 175.7 L308 -37.1 L413.6 131 L75 343.8 Z"/>
+</svg>
