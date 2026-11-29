@@ -61,10 +61,19 @@ versions. `[DERIVED D-06]`
 | A10 | All exported functions are documented in `moonln.h` with their error codes and thread-safety class. |
 | A11 | Adding a symbol is a minor change; changing an existing symbol's semantics or layout is a major change. |
 
-### 3.1 Illustrative header shape (design sketch, not implemented)
+### 3.1 Header shape
+
+The sketch below was written before any of it existed. It is kept because the
+rules in §3 are easier to read next to a concrete shape, but it is no longer the
+authority: [`ffi/include/moonln.h`](../../ffi/include/moonln.h) is, and every
+function it declares is implemented in `crates/moonln-abi` and exercised by
+`ffi/tests/abi_call.c`. The differences that matter: the context is the only
+opaque type (there is no `moonln_runtime_t` yet), the header adds
+`moonln_status_class`, `moonln_diagnostic_t` and the module operations, and the
+symbol set is compared with the library's exports on every build.
 
 ```c
-/* moonln.h — Tier 1 contract. Sketch for review; no implementation exists yet. */
+/* moonln.h — Tier 1 contract (historical sketch; see the header for the real one). */
 #define MOONLN_ABI_MAJOR 0
 #define MOONLN_ABI_MINOR 1
 
@@ -96,8 +105,8 @@ typedef struct {
 moonln_status_t moonln_abi_version(moonln_abi_version_t *out);
 ```
 
-The sketch exists to make the rules concrete. It is deliberately minimal and
-will be reviewed as a whole in Phase 2, together with the symbol-surface test.
+The sketch exists to make the rules concrete. The symbol-surface test it
+promised now runs in `tools/archcheck` on every build.
 
 ## 4. Handles and lifetimes
 

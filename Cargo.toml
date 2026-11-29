@@ -8,9 +8,11 @@
 resolver = "2"
 members = [
   "crates/moonln-abi-types",
+  "crates/moonln-core",
   "crates/moonln-abi",
   "tools/archcheck",
   "tools/doccheck",
+  "benches/harness",
 ]
 exclude = ["spikes"]
 

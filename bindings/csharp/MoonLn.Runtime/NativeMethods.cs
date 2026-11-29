@@ -54,5 +54,71 @@ namespace MoonLn
         /// </summary>
         [DllImport(LibraryName, EntryPoint = "moonln_status_name", CallingConvention = CallingConvention.Cdecl)]
         internal static extern IntPtr StatusName(int code);
+
+        /// <summary>Decodes the borrowed name pointer into a managed string.</summary>
+        /// <param name="code">A status code.</param>
+        /// <returns>The canonical name, or an empty string if the runtime returned null.</returns>
+        internal static string StatusNameText(int code)
+        {
+            IntPtr pointer = StatusName(code);
+            if (pointer == IntPtr.Zero)
+            {
+                return string.Empty;
+            }
+
+#if NET8_0_OR_GREATER
+            return Marshal.PtrToStringUTF8(pointer) ?? string.Empty;
+#else
+            // The names are ASCII by contract, so ANSI is exact on netstandard2.0.
+            return Marshal.PtrToStringAnsi(pointer) ?? string.Empty;
+#endif
+        }
+
+        /// <summary>
+        /// Calls <c>moonln_status_class</c>: who is expected to fix the failure.
+        /// </summary>
+        [DllImport(LibraryName, EntryPoint = "moonln_status_class", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern uint StatusClass(int code);
+
+        /// <summary>
+        /// Calls <c>moonln_context_create</c>. The returned pointer is owned by the
+        /// caller and must be released with <c>moonln_context_destroy</c>.
+        /// </summary>
+        [DllImport(LibraryName, EntryPoint = "moonln_context_create", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern int ContextCreate(out IntPtr context);
+
+        /// <summary>
+        /// Calls <c>moonln_context_destroy</c> with a raw pointer, for the release
+        /// path where no marshalling is available.
+        /// </summary>
+        [DllImport(LibraryName, EntryPoint = "moonln_context_destroy", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern int ContextDestroy(IntPtr context);
+
+        /// <summary>
+        /// Calls <c>moonln_module_load</c>. Passing the context as a
+        /// <see cref="System.Runtime.InteropServices.SafeHandle"/> makes the marshaller
+        /// keep it alive for the duration of the call.
+        /// </summary>
+        [DllImport(LibraryName, EntryPoint = "moonln_module_load", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern int ModuleLoad(
+            MoonLnContext context,
+            [In] byte[] bytes,
+            UIntPtr len,
+            out MoonLnHandle module);
+
+        /// <summary>Calls <c>moonln_module_unload</c>.</summary>
+        [DllImport(LibraryName, EntryPoint = "moonln_module_unload", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern int ModuleUnload(MoonLnContext context, MoonLnHandle module);
+
+        /// <summary>Calls <c>moonln_module_run</c>.</summary>
+        [DllImport(LibraryName, EntryPoint = "moonln_module_run", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern int ModuleRun(MoonLnContext context, MoonLnHandle module, out long value);
+
+        /// <summary>
+        /// Calls <c>moonln_context_diagnostic</c>. The struct must carry its own size,
+        /// which <see cref="MoonLnDiagnostic.Create"/> sets.
+        /// </summary>
+        [DllImport(LibraryName, EntryPoint = "moonln_context_diagnostic", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern int ContextDiagnostic(MoonLnContext context, ref MoonLnDiagnostic diagnostic);
     }
 }

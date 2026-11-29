@@ -1,0 +1,7 @@
+# MoonLn benchmark baseline (roadmap 1.11).
+# Format: <benchmark> <nanoseconds per operation>. Regenerate with
+#   cargo run --release -p bench -- --record
+# on a quiet machine, and commit the result with the change that caused it.
+context_create_destroy 2.32
+module_load 338.42
+module_run 162.98

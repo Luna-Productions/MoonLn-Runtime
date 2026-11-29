@@ -1,10 +1,9 @@
 //! Tier-1 C ABI facade for the MoonLn runtime.
 //!
-//! This crate exports the symbols declared in `ffi/include/moonln.h`. In Phase 1
-//! it contains exactly two functions — version negotiation and status naming —
-//! because they are the only operations that need no runtime state. Context,
-//! module, value and capability operations belong to Phase 2 and are not
-//! declared here yet.
+//! This crate exports the symbols declared in `ffi/include/moonln.h`: version
+//! negotiation, status naming and classification, and the Context and module
+//! operations that make up the first executable slice. Value, capability,
+//! dependency and streaming operations are not declared yet.
 //!
 //! Rules that apply to every function in this crate (ADR-0004):
 //!
@@ -12,7 +11,7 @@
 //!   [`catch_unwind`] and a caught panic becomes [`Status::PANIC`];
 //! * arguments are validated before anything is written, so a rejected call has
 //!   no side effect;
-//! * no global mutable state: nothing here holds state at all;
+//! * no global mutable state: every Context is owned by a caller-held pointer;
 //! * every symbol is `extern "C"`, `#[no_mangle]` and prefixed `moonln_`.
 
 #![deny(unsafe_op_in_unsafe_fn)]
@@ -22,6 +21,8 @@ use core::ffi::c_char;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use moonln_abi_types::{AbiVersion, Status, ABI_MAJOR, ABI_MINOR, ABI_PATCH};
+
+pub mod context_ops;
 
 /// Runs `body`, converting a panic into [`Status::PANIC`].
 ///
@@ -101,6 +102,23 @@ pub extern "C" fn moonln_status_name(code: Status) -> *const c_char {
         code.name_bytes().as_ptr().cast::<c_char>()
     }))
     .unwrap_or_else(|_| Status::PANIC.name_bytes().as_ptr().cast::<c_char>())
+}
+
+/// Classifies a status code for the host.
+///
+/// The class answers "who is expected to fix this?", which is what decides
+/// whether retrying is meaningful (error model §2). It is a pure function: no
+/// Context, no state, no failure.
+///
+/// An unknown code is classified as `MOONLN_CLASS_RUNTIME`, because a code this
+/// build does not understand is not a reason to keep trusting the Context.
+///
+/// Thread safety: thread-safe, no Context required.
+#[no_mangle]
+pub extern "C" fn moonln_status_class(code: Status) -> u32 {
+    // Cannot panic: the mapping is a match over constants. The guard keeps the
+    // ADR-0004 A5 promise uniform across entry points.
+    catch_unwind(AssertUnwindSafe(|| code.failure_class().raw())).unwrap_or(4)
 }
 
 #[cfg(test)]

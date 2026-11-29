@@ -31,3 +31,4 @@ unwrap_used = "warn"
 
 [dependencies]
 moonln-abi-types.workspace = true
+moonln-core = { path = "../moonln-core", version = "0.1.0" }

@@ -33,6 +33,9 @@ skip() {
 run "formatting"        cargo fmt --all -- --check
 run "lints"             cargo clippy --workspace --all-targets -- -D warnings
 run "rust tests"        cargo test --workspace
+# Report-only: a shared machine is too noisy to gate on, so the 10% baseline gate
+# (benches/baseline.txt) is for a developer's own machine, not for this script.
+run "benchmarks"        cargo run --release --quiet -p bench -- --report
 run "documentation"     cargo run --quiet -p doccheck
 run "runtime library"   cargo build -p moonln-abi --release
 run "architecture"      cargo run --quiet -p archcheck -- --lib target/release/libmoonln_abi.a

@@ -16,7 +16,7 @@ cluster of related terms at once.
 | **Guest** | Code the runtime executes: a module produced by a Luna Script compiler or by another language's front-end. | [Architecture specification](01-architecture/architecture-specification.md) |
 | **Tier-1 ABI** | The C ABI in `ffi/include/moonln.h`. The only boundary every language shares, and the only one with a stability promise. | [ADR-0004](03-decisions/ADR-0004-c-abi-boundary.md) |
 | **Tier-2 API** | The idiomatic Rust API used by Rust hosts. It is not a wrapper over the C ABI; both sit on the same implementation. | [Interoperability design](02-interop/interoperability-design.md) |
-| **Context** | The runtime object that holds a heap, a handle table, capabilities and module instances. One per isolated execution environment. It does not exist yet. | [Component boundaries](01-architecture/component-boundaries.md) |
+| **Context** | The runtime object that holds a handle table and module instances; a heap and capabilities are planned. One per isolated execution environment. Exists in `moonln-core` and is reachable as an opaque `moonln_context_t`. | [Component boundaries](01-architecture/component-boundaries.md) |
 | **Handle** | An opaque, generation-checked integer that a host holds in place of a pointer. Handles are the only way a host refers to runtime objects. | [ADR-0003](03-decisions/ADR-0003-memory-management.md) |
 
 ## 2. Execution and code

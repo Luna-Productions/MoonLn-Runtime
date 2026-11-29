@@ -29,7 +29,7 @@ pub(crate) const LAYERS: &[(&str, u8)] = &[
 ];
 
 /// Crates that exist to be run, not to be linked. Nothing may depend on them.
-pub(crate) const TOOLS: &[&str] = &["archcheck", "doccheck"];
+pub(crate) const TOOLS: &[&str] = &["archcheck", "doccheck", "bench"];
 
 /// Crates allowed to contain `unsafe` (architecture spec §12).
 pub(crate) const UNSAFE_ALLOWED: &[&str] = &["moonln-abi"];

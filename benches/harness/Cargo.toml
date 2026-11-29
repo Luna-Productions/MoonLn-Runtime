@@ -1,0 +1,15 @@
+[package]
+name = "bench"
+description = "Benchmark harness for the MoonLn runtime: records a baseline and gates regressions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+moonln-core = { path = "../../crates/moonln-core", version = "0.1.0" }

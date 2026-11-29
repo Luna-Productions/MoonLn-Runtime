@@ -24,24 +24,36 @@ A Luna Script application does not require .NET.
 
 ## Status
 
-**Phase 1 — foundation built, runtime not yet implemented.**
+**Phase 2 — the first executable slice runs; it is not a language runtime yet.**
 
-There is no execution engine, no heap, no module loader and no context in this
-repository. What exists is the foundation those components will be built on, and
-it is checkable rather than described:
+A host can create a context, load a module image, run it, read an `i64` result,
+read a diagnostic and destroy the context — from Rust, from C and from .NET, with
+the same behaviour in all three. The instruction set is eight opcodes with `i64`
+values only: no calls, no memory, no aggregates, no imports, and therefore no Luna
+Script program can be compiled to it yet. It is specified in
+[MoIR v0](docs/02-interop/moir-v0.md).
 
-* a Rust workspace (`crates/moonln-abi-types`, `crates/moonln-abi`) with
-  formatting, lints and tests enforced;
-* two implemented C ABI functions, `moonln_abi_version` and
-  `moonln_status_name`, which a C program links against and calls
-  ([`ffi/tests/abi_call.c`](ffi/tests/abi_call.c)) — the header contract in
-  [`ffi/include/moonln.h`](ffi/include/moonln.h) is no longer declarations only;
+What exists, and is checkable rather than described:
+
+* a Rust workspace (`crates/moonln-abi-types`, `crates/moonln-core`,
+  `crates/moonln-abi`) with formatting, lints and tests enforced;
+* `moonln-core`: the Context, a generation-checked handle table, the MoIR v0
+  decoder, a five-rule verifier and a stack interpreter with checked arithmetic
+  and a step budget — 41 unit tests and 2 integration tests, including 5 000
+  mutated module images that must never panic the runtime;
+* nine implemented C ABI functions, which a C program links against and calls
+  ([`ffi/tests/abi_call.c`](ffi/tests/abi_call.c), 100 checks) — the header
+  contract in [`ffi/include/moonln.h`](ffi/include/moonln.h) is no longer
+  declarations only;
+* a .NET binding, [`bindings/csharp`](bindings/csharp/), which wraps that same ABI
+  and passes 94 conformance checks against the real library, including running a
+  module end to end;
+* `benches/harness`, a benchmark harness with a committed baseline and a 10%
+  regression gate, so a slowdown is visible in the commit that causes it;
 * `tools/archcheck`, which makes the architectural rules executable: dependency
   direction, cycles, external dependencies in runtime crates, .NET optionality,
   the `unsafe` policy and the header/library symbol surface;
 * `tools/doccheck`, which validates the documentation on every push;
-* a .NET binding, [`bindings/csharp`](bindings/csharp/), which wraps that same
-  ABI and passes 55 conformance checks against the real library;
 * CI that builds with .NET removed from `PATH`, so the "Luna Script does not need
   .NET" requirement is tested rather than asserted — and a separate job that
   builds and tests the binding, so the two claims stay symmetric;

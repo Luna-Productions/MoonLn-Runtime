@@ -13,11 +13,13 @@ failure allocates on the error path.
 This document defines what each code means, who is expected to fix it, whether
 the Context survives it, and how bindings should surface it.
 
-**Implementation state.** The codes and their names are implemented
-(`moonln_status_name`); the classes, the diagnostic record and poisoning are not.
-A binding therefore cannot classify a failure yet, and none of them pretends to:
-see [language bridges](language-bridges.md) §6. The state of each item is tracked
-in [implementation status](../00-audit/implementation-status.md).
+**Implementation state.** Implemented: the codes and their names
+(`moonln_status_name`), classification (`moonln_status_class`), the diagnostic
+record (`moonln_context_diagnostic`), poisoning after a contained panic, and the
+rule that a trap leaves the context usable. Every code and class is exercised from
+Rust, C and C# against the real library. Not implemented: the finer-grained trap
+kinds listed in §10. The state of each item is tracked in
+[implementation status](../00-audit/implementation-status.md).
 
 ## 1. Why a model, not just codes
 
@@ -190,8 +192,9 @@ if (st != MOONLN_OK) {
 The code is the control flow; the diagnostic is for humans. Neither is optional
 in a correct host: a bare `if (st)` loses the reason.
 
-`moonln_last_diagnostic` arrives with the Context operations in Phase 2; the
-snippet shows the intended shape, not an available symbol.
+The symbol is `moonln_context_diagnostic`, and it is available: the caller sets
+`struct_size` before the call, and a larger struct is accepted so that a host
+built against an older minor version keeps working.
 
 ### Rust
 

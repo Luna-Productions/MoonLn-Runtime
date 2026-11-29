@@ -27,9 +27,11 @@ Two entry points matter more than the rest:
 | 10 | [Luna Script bootstrap](02-interop/luna-script-bootstrap.md) | What does the runtime owe before the language can be built, and what can start today? |
 | 11 | [Language bridges](02-interop/language-bridges.md) | Which languages have a bridge, which have a recipe, and why C# is not a hub? |
 | 12 | [Derivative language architecture](02-interop/derivative-language-architecture.md) | How can third parties specialise Luna Script without fragmenting the runtime? |
+| 12a | [MoIR v0](02-interop/moir-v0.md) | What exactly does the runtime execute today: image layout, instruction set, verifier rules and limits? |
 | 13 | [Execution model comparison](03-decisions/execution-model-comparison.md) | Why interpreter + AOT, and why not JIT first? |
 | 14 | [ADR index](03-decisions/ADR-index.md) | The decisions, their status and the process |
 | 15 | [Implementation status](00-audit/implementation-status.md) | What is actually built and tested today, as opposed to specified? |
+| 15a | [Framework requirements](07-consumers/framework-requirements.md) | What do Moon Tool, Moon PlayGame, MoonApp, .NetMoon and Luna Script need from the runtime, and in which order? |
 | 16 | [Spike reports](06-spikes/README.md) | What did the five experiments measure, and what did they conclude? |
 | 17 | [Roadmap](04-roadmap/development-roadmap.md) | What happens in which order, and what proves each phase is done? |
 | 18 | [Visual identity](05-brand/identity.md) | What is the logo system, and what was wrong with the previous artwork? |
@@ -102,8 +104,10 @@ Documents describe the contract; these files make parts of it checkable.
 
 | Artefact | Purpose |
 | --- | --- |
-| [`ffi/include/moonln.h`](../ffi/include/moonln.h) | Tier-1 C ABI: status codes, POD types, version negotiation. Declarations only — no implementation exists. |
+| [`ffi/include/moonln.h`](../ffi/include/moonln.h) | Tier-1 C ABI: status codes, POD types, version negotiation, context and module operations. Every declared function is implemented in `crates/moonln-abi`. |
 | [`ffi/tests/abi_smoke.c`](../ffi/tests/abi_smoke.c) | Compile-time contract test: struct sizes, field offsets, code values, C++ compatibility. |
+| [`ffi/tests/abi_call.c`](../ffi/tests/abi_call.c) | Link-time conformance test: builds MoIR images by hand, loads and runs them, and checks every status the slice can produce (100 checks). |
+| [`benches/harness`](../benches/harness/) | Benchmark harness with a committed baseline and a regression gate. |
 | [`tools/doccheck`](../tools/doccheck/) | Documentation integrity checker: Rust crate, standard library only. Links, anchors, tables, fences, requirement ids, reachability, ADR coverage. |
 | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Runs both of the above, plus formatting, clippy, tests, architecture rules, the C/C++ link tests, the .NET-free build and the dependency policy, on every push and pull request. |
 | [`assets/brand/`](../assets/brand/) | Logo system and preview gallery. |

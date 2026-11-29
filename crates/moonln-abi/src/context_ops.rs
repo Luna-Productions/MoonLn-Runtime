@@ -1,0 +1,403 @@
+//! Context and module operations: the first part of the ABI that holds state.
+//!
+//! Every function here follows the same shape (ADR-0004):
+//!
+//! 1. validate every argument before touching anything;
+//! 2. do the work through `moonln-core`, which is safe Rust;
+//! 3. write the caller's output only on success;
+//! 4. never let a panic cross the boundary, and poison the Context if one escapes.
+//!
+//! The pointer handling in this file is the reason `moonln-abi` is one of the two
+//! crates allowed to contain `unsafe` (architecture spec §12). Each block names
+//! the invariant it relies on.
+
+// These entry points are safe to call from C by construction: null is rejected,
+// every argument is validated before use, and panics are contained. A non-null
+// pointer must still satisfy the contract documented on each function, exactly as
+// with any C API. Rust callers should use `moonln-core` directly, where the same
+// operations are safe and typed; the `unsafe` in each body is the cost of the C
+// boundary, not of the design.
+#![allow(clippy::not_unsafe_ptr_arg_deref)]
+
+use core::ptr;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
+use moonln_abi_types::{Diagnostic, Handle, Status};
+use moonln_core::{Context, Error};
+
+/// Runs `body` against a live Context, converting a panic into [`Status::PANIC`].
+///
+/// A panic poisons the Context: after one, the runtime's invariants are unknown,
+/// so the only honest answer is to tell the host to destroy it (ADR-0014 §4).
+fn with_context(context: *mut Context, body: impl FnOnce(&mut Context) -> Status) -> Status {
+    if context.is_null() {
+        return Status::INVALID_ARGUMENT;
+    }
+    // SAFETY: non-null, and the contract requires a pointer from
+    // `moonln_context_create` that has not been destroyed. `&mut` is sound because
+    // every operation here is context-affine.
+    let context = unsafe { &mut *context };
+    // SAFETY: `AssertUnwindSafe` is justified because a panicking body leaves the
+    // Context poisoned and every later call rejects it, so no partial state is
+    // observed through the ABI.
+    match catch_unwind(AssertUnwindSafe(|| body(context))) {
+        Ok(status) => status,
+        Err(_) => {
+            context
+                .poison(Error::new(
+                    Status::PANIC,
+                    "panic caught at the ABI boundary; the context must be destroyed",
+                ))
+                .status
+        }
+    }
+}
+
+/// Creates a Context.
+///
+/// # Safety
+///
+/// `out` must be null or point to writable storage for one pointer.
+#[no_mangle]
+pub extern "C" fn moonln_context_create(out: *mut *mut Context) -> Status {
+    if out.is_null() {
+        return Status::INVALID_ARGUMENT;
+    }
+    let context = Box::into_raw(Box::new(Context::new()));
+    // SAFETY: `out` is non-null and, per the contract, writable for one pointer.
+    unsafe { out.write(context) };
+    Status::OK
+}
+
+/// Destroys a Context and everything it owns.
+///
+/// # Safety
+///
+/// `context` must be null or a pointer returned by [`moonln_context_create`] that
+/// has not already been destroyed. Destroying twice is undefined behaviour; the
+/// runtime cannot detect it because the pointer is opaque to the host.
+#[no_mangle]
+pub extern "C" fn moonln_context_destroy(context: *mut Context) -> Status {
+    if context.is_null() {
+        return Status::INVALID_ARGUMENT;
+    }
+    // SAFETY: non-null, created by `moonln_context_create`, and owned by the
+    // runtime, so `Box::from_raw` reclaims it exactly once.
+    let owned = unsafe { Box::from_raw(context) };
+    // SAFETY: `AssertUnwindSafe` is justified because nothing is observed after
+    // the drop; a panicking destructor is contained and reported.
+    match catch_unwind(AssertUnwindSafe(move || drop(owned))) {
+        Ok(()) => Status::OK,
+        Err(_) => Status::PANIC,
+    }
+}
+
+/// Decodes, verifies and loads a module into a Context.
+///
+/// # Safety
+///
+/// `context` must be a live Context; `bytes` must be null or point to `len`
+/// readable bytes; `out_module` must be null or point to writable storage for one
+/// handle.
+#[no_mangle]
+pub extern "C" fn moonln_module_load(
+    context: *mut Context,
+    bytes: *const u8,
+    len: usize,
+    out_module: *mut Handle,
+) -> Status {
+    if out_module.is_null() || (bytes.is_null() && len > 0) {
+        return Status::INVALID_ARGUMENT;
+    }
+    let image: &[u8] = if len == 0 {
+        &[]
+    } else {
+        // SAFETY: `bytes` is non-null when `len` is non-zero, and the contract
+        // requires `len` readable bytes at that address.
+        unsafe { core::slice::from_raw_parts(bytes, len) }
+    };
+
+    with_context(context, |context| match context.load(image) {
+        Ok(handle) => {
+            // SAFETY: `out_module` was checked non-null above and the contract
+            // requires it to be writable for one handle.
+            unsafe { out_module.write(handle) };
+            Status::OK
+        }
+        Err(error) => error.status,
+    })
+}
+
+/// Unloads a module and invalidates its handle.
+///
+/// # Safety
+///
+/// `context` must be a live Context.
+#[no_mangle]
+pub extern "C" fn moonln_module_unload(context: *mut Context, module: Handle) -> Status {
+    with_context(context, |context| match context.unload(module) {
+        Ok(()) => Status::OK,
+        Err(error) => error.status,
+    })
+}
+
+/// Runs a module and writes its result.
+///
+/// The result is written only on success, so a failed call leaves the caller's
+/// storage untouched.
+///
+/// # Safety
+///
+/// `context` must be a live Context; `out_value` must be null or point to writable
+/// storage for one 64-bit integer.
+#[no_mangle]
+pub extern "C" fn moonln_module_run(
+    context: *mut Context,
+    module: Handle,
+    out_value: *mut i64,
+) -> Status {
+    if out_value.is_null() {
+        return Status::INVALID_ARGUMENT;
+    }
+    with_context(context, |context| match context.run(module) {
+        Ok(value) => {
+            // SAFETY: `out_value` was checked non-null above and the contract
+            // requires it to be writable for one integer.
+            unsafe { out_value.write(value) };
+            Status::OK
+        }
+        Err(error) => error.status,
+    })
+}
+
+/// Copies the Context's last diagnostic into caller storage.
+///
+/// # Safety
+///
+/// `context` must be a live Context; `out` must be null or point to writable
+/// storage for a `moonln_diagnostic_t`.
+#[no_mangle]
+pub extern "C" fn moonln_context_diagnostic(context: *mut Context, out: *mut Diagnostic) -> Status {
+    if out.is_null() {
+        return Status::INVALID_ARGUMENT;
+    }
+    // SAFETY: `out` is non-null, and the contract requires the caller to have set
+    // `struct_size` before the call, so reading that one field is valid. Only the
+    // field is read: the rest of the struct may be uninitialised.
+    let caller_size = unsafe { (*out).struct_size } as usize;
+    if caller_size < core::mem::size_of::<Diagnostic>() {
+        return Status::INVALID_ARGUMENT;
+    }
+
+    with_context(context, |context| {
+        // SAFETY: `out` was checked non-null and large enough, and the contract
+        // requires writable storage for a `moonln_diagnostic_t`. `ptr::write` does
+        // not read the old contents, which may be uninitialised.
+        unsafe { ptr::write(out, context.diagnostic()) };
+        Status::OK
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use core::ptr;
+
+    use moonln_abi_types::{Diagnostic, Handle, Status};
+    use moonln_core::{encode, Op};
+
+    use super::{
+        moonln_context_create, moonln_context_destroy, moonln_context_diagnostic,
+        moonln_module_load, moonln_module_run, moonln_module_unload,
+    };
+
+    fn load(context: *mut moonln_core::Context, ops: &[Op]) -> (Status, Handle) {
+        let image = encode(ops);
+        let mut handle = Handle::default();
+        let status = moonln_module_load(context, image.as_ptr(), image.len(), &mut handle);
+        (status, handle)
+    }
+
+    #[test]
+    fn a_context_is_created_and_destroyed() {
+        let mut context: *mut moonln_core::Context = ptr::null_mut();
+        assert_eq!(moonln_context_create(&mut context), Status::OK);
+        assert!(!context.is_null());
+        assert_eq!(moonln_context_destroy(context), Status::OK);
+    }
+
+    #[test]
+    fn null_arguments_are_rejected_without_side_effects() {
+        let mut context: *mut moonln_core::Context = ptr::null_mut();
+        assert_eq!(
+            moonln_context_create(ptr::null_mut()),
+            Status::INVALID_ARGUMENT
+        );
+        assert_eq!(
+            moonln_context_destroy(ptr::null_mut()),
+            Status::INVALID_ARGUMENT
+        );
+        assert_eq!(
+            moonln_module_unload(ptr::null_mut(), Handle::default()),
+            Status::INVALID_ARGUMENT
+        );
+        assert_eq!(
+            moonln_module_run(ptr::null_mut(), Handle::default(), ptr::null_mut()),
+            Status::INVALID_ARGUMENT
+        );
+
+        assert_eq!(moonln_context_create(&mut context), Status::OK);
+        let image = encode(&[Op::Const(1), Op::Ret]);
+        assert_eq!(
+            moonln_module_load(context, image.as_ptr(), image.len(), ptr::null_mut()),
+            Status::INVALID_ARGUMENT
+        );
+        assert_eq!(
+            moonln_module_load(context, ptr::null(), 8, ptr::null_mut()),
+            Status::INVALID_ARGUMENT
+        );
+        let mut handle = Handle::default();
+        assert_eq!(
+            moonln_module_load(context, ptr::null(), 8, &mut handle),
+            Status::INVALID_ARGUMENT
+        );
+        assert_eq!(
+            moonln_module_run(context, Handle::default(), ptr::null_mut()),
+            Status::INVALID_ARGUMENT
+        );
+        assert_eq!(
+            moonln_context_diagnostic(context, ptr::null_mut()),
+            Status::INVALID_ARGUMENT
+        );
+        assert_eq!(moonln_context_destroy(context), Status::OK);
+    }
+
+    #[test]
+    fn a_module_is_loaded_run_and_unloaded() {
+        let mut context: *mut moonln_core::Context = ptr::null_mut();
+        assert_eq!(moonln_context_create(&mut context), Status::OK);
+
+        let (status, module) = load(
+            context,
+            &[
+                Op::Const(2),
+                Op::Const(3),
+                Op::Add,
+                Op::Const(4),
+                Op::Mul,
+                Op::Ret,
+            ],
+        );
+        assert_eq!(status, Status::OK);
+
+        let mut value: i64 = 0;
+        assert_eq!(moonln_module_run(context, module, &mut value), Status::OK);
+        assert_eq!(value, 20);
+
+        assert_eq!(moonln_module_unload(context, module), Status::OK);
+        assert_eq!(moonln_context_destroy(context), Status::OK);
+    }
+
+    #[test]
+    fn a_verifier_rejection_is_reported_with_its_offset() {
+        let mut context: *mut moonln_core::Context = ptr::null_mut();
+        assert_eq!(moonln_context_create(&mut context), Status::OK);
+
+        // Ends without `ret`: decoded, then rejected.
+        let (status, _) = load(context, &[Op::Const(1), Op::Const(2), Op::Add]);
+        assert_eq!(status, Status::VERIFY);
+
+        let mut diagnostic = Diagnostic::new();
+        assert_eq!(
+            moonln_context_diagnostic(context, &mut diagnostic),
+            Status::OK
+        );
+        assert_eq!(diagnostic.code, Status::VERIFY);
+        assert_eq!(diagnostic.failure_class, Status::VERIFY.failure_class());
+        assert!(diagnostic.ir_offset > 0);
+        assert!(diagnostic.message_len > 0);
+
+        assert_eq!(moonln_context_destroy(context), Status::OK);
+    }
+
+    #[test]
+    fn a_trap_leaves_the_context_usable() {
+        let mut context: *mut moonln_core::Context = ptr::null_mut();
+        assert_eq!(moonln_context_create(&mut context), Status::OK);
+
+        let (status, bad) = load(context, &[Op::Const(1), Op::Const(0), Op::Div, Op::Ret]);
+        assert_eq!(status, Status::OK);
+        let (status, good) = load(context, &[Op::Const(2), Op::Const(2), Op::Add, Op::Ret]);
+        assert_eq!(status, Status::OK);
+
+        let mut value: i64 = -1;
+        assert_eq!(moonln_module_run(context, bad, &mut value), Status::TRAP);
+        assert_eq!(value, -1, "a failed run must not write the output");
+
+        assert_eq!(moonln_module_run(context, good, &mut value), Status::OK);
+        assert_eq!(value, 4);
+
+        let mut diagnostic = Diagnostic::new();
+        assert_eq!(
+            moonln_context_diagnostic(context, &mut diagnostic),
+            Status::OK
+        );
+        assert_eq!(diagnostic.code, Status::TRAP);
+
+        assert_eq!(moonln_context_destroy(context), Status::OK);
+    }
+
+    #[test]
+    fn a_stale_handle_is_reported_not_dereferenced() {
+        let mut context: *mut moonln_core::Context = ptr::null_mut();
+        assert_eq!(moonln_context_create(&mut context), Status::OK);
+
+        let (status, module) = load(context, &[Op::Const(1), Op::Ret]);
+        assert_eq!(status, Status::OK);
+        assert_eq!(moonln_module_unload(context, module), Status::OK);
+
+        let mut value: i64 = 0;
+        assert_eq!(
+            moonln_module_run(context, module, &mut value),
+            Status::STALE_HANDLE
+        );
+        assert_eq!(moonln_module_unload(context, module), Status::STALE_HANDLE);
+
+        assert_eq!(moonln_context_destroy(context), Status::OK);
+    }
+
+    #[test]
+    fn the_diagnostic_requires_a_large_enough_struct() {
+        let mut context: *mut moonln_core::Context = ptr::null_mut();
+        assert_eq!(moonln_context_create(&mut context), Status::OK);
+
+        let mut diagnostic = Diagnostic::new();
+        diagnostic.struct_size = 8;
+        assert_eq!(
+            moonln_context_diagnostic(context, &mut diagnostic),
+            Status::INVALID_ARGUMENT
+        );
+
+        diagnostic.struct_size = (core::mem::size_of::<Diagnostic>() + 16) as u32;
+        assert_eq!(
+            moonln_context_diagnostic(context, &mut diagnostic),
+            Status::OK
+        );
+
+        assert_eq!(moonln_context_destroy(context), Status::OK);
+    }
+
+    #[test]
+    fn an_empty_module_is_rejected_by_the_verifier() {
+        let mut context: *mut moonln_core::Context = ptr::null_mut();
+        assert_eq!(moonln_context_create(&mut context), Status::OK);
+
+        let mut handle = Handle::default();
+        assert_eq!(
+            moonln_module_load(context, ptr::null(), 0, &mut handle),
+            Status::VERIFY,
+            "a zero-length image decodes to zero instructions and is rejected"
+        );
+
+        assert_eq!(moonln_context_destroy(context), Status::OK);
+    }
+}

@@ -47,6 +47,16 @@ tests is the only way to keep that agreement checkable.
 | **Stability** | Tier 3 (internal), except the parts re-exported by the host API. |
 | **Phase** | 2 |
 
+**Current state (deliberate deviation).** Until the instruction set grows past v0,
+`moonln-core` also contains what §2.3 and §2.5 assign to `moonln-code` and
+`moonln-vm`: the MoIR v0 decoder, the verifier and the interpreter. Three crates
+for eight opcodes would be three boundaries to re-cut the moment `O-03` lands, and
+a boundary known to move is worse than one drawn late. What keeps this honest in
+the meantime: the three are separate modules (`moir`, `verify`, `interp`) with no
+shared mutable state and no dependency on the Context beyond the types they are
+given, so splitting them out later is a file move, not a redesign. The split is a
+Phase 2 deliverable, gated on MoIR v1.
+
 ### 2.3 `moonln-code` — L2
 
 | | |
@@ -55,7 +65,7 @@ tests is the only way to keep that agreement checkable.
 | **Must not** | Execute code, allocate guest objects, or perform I/O. |
 | **Depends on** | `moonln-abi-types`, `moonln-core` (only for value/type descriptor definitions). |
 | **Stability** | Tier 1 for the wire format; Tier 3 for in-memory structures. |
-| **Phase** | 2 |
+| **Phase** | 2 — not yet a crate: the v0 decoder and verifier live in `moonln-core` (§2.2) |
 
 The wire format is Tier 1 because every Luna Script build depends on it. It is
 versioned explicitly (`ir_version`) and never silently reinterpreted.
@@ -78,7 +88,7 @@ versioned explicitly (`ir_version`) and never silently reinterpreted.
 | **Must not** | Contain a second value representation, allocate outside the core heap, or implement its own GC. |
 | **Depends on** | `moonln-core`, `moonln-code`. |
 | **Stability** | Tier 3. |
-| **Phase** | 2 |
+| **Phase** | 2 — not yet a crate: the v0 interpreter lives in `moonln-core` (§2.2) |
 
 ### 2.6 `moonln-aot` — L3
 

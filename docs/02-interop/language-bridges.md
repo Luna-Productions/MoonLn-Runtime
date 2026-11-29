@@ -95,21 +95,19 @@ because a binding cannot paper over its absence:
 
 | Missing from the ABI | Consequence for every binding |
 | --- | --- |
-| `moonln_status_class(status)` | Each binding invents its own classification, and they disagree |
-| `moonln_context_create` / `destroy` | No language can hold a runtime |
-| `moonln_module_load` / `unload` | No language can run code |
-| `moonln_last_error_message` | Bindings can only report codes |
-| A string and byte-span type | Every language invents its own marshalling |
-| Thread and callback rules | Bindings cannot promise safety they cannot verify |
-
-`[RECOMMENDED]` Export `moonln_status_class` early: it is pure, needs no context,
-and it removes the most likely source of cross-binding disagreement.
+| ~~`moonln_status_class(status)`~~ | Delivered: bindings ask the runtime instead of classifying for themselves |
+| ~~`moonln_context_create` / `destroy`~~ | Delivered: `MoonLnContext` is a `SafeHandle` in C# |
+| ~~`moonln_module_load` / `unload`~~ | Delivered: a binding can load and run a module |
+| ~~`moonln_context_diagnostic`~~ | Delivered: bindings report the message and the IR offset, not just a code |
+| A string and byte-span type | Every language invents its own marshalling for anything but `byte[]` |
+| Thread and callback rules | Bindings cannot promise safety they cannot verify; the header now documents context-affinity, but callbacks do not exist yet |
+| Values other than `i64` | A binding can return an integer and nothing else |
 
 ## 7. Deliberately absent
 
 | Absent | Reason |
 | --- | --- |
-| A binding generator | The surface is two functions; a generator would be larger than the bindings |
+| A binding generator | The surface is nine functions; a generator would still be larger than the bindings, and it would freeze the type mapping before `O-03` is decided |
 | A Python, JS or Java binding in this repository | Toolchain and policy: each belongs to its own ecosystem |
 | A C# object model over modules and values | Would be a second runtime written in C# |
 | A network or IPC bridge | A stable C ABI already solves the problem a protocol would add |

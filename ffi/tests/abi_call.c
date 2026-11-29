@@ -4,7 +4,9 @@
  * Unlike abi_smoke.c, which only compiles the header, this program links against
  * the built library and calls it. It is the proof that the ABI toolchain works
  * end to end: Rust builds a C-callable library, C calls it, and the values that
- * cross the boundary are the ones the contract promises.
+ * cross the boundary are the ones the contract promises. It also builds MoIR v0
+ * images by hand and runs them, so the first executable slice is exercised from
+ * outside Rust.
  *
  * Build and run:
  *   cargo build -p moonln-abi --release
@@ -136,6 +138,241 @@ static void test_status_names_are_stable(void)
     CHECK(moonln_status_name(MOONLN_OK) != moonln_status_name(MOONLN_E_TRAP));
 }
 
+/* ---------------------------------------------------------------------------
+ * Context and module operations
+ *
+ * The module images below are built by hand, in C, with no compiler and no
+ * tooling: that is the point. A host that can emit these bytes can run code, and
+ * the format is small enough to read in the source (docs/02-interop/moir-v0.md).
+ * ------------------------------------------------------------------------- */
+
+enum {
+    OP_CONST = 0x01,
+    OP_ADD = 0x02,
+    OP_SUB = 0x03,
+    OP_MUL = 0x04,
+    OP_DIV = 0x05,
+    OP_DUP = 0x06,
+    OP_DROP = 0x07,
+    OP_RET = 0x08
+};
+
+typedef struct {
+    uint8_t bytes[64];
+    size_t len;
+    uint32_t count;
+} module_builder;
+
+static void put_u32(uint8_t *out, uint32_t value)
+{
+    out[0] = (uint8_t)(value & 0xFFu);
+    out[1] = (uint8_t)((value >> 8) & 0xFFu);
+    out[2] = (uint8_t)((value >> 16) & 0xFFu);
+    out[3] = (uint8_t)((value >> 24) & 0xFFu);
+}
+
+static void builder_init(module_builder *builder)
+{
+    memset(builder, 0, sizeof *builder);
+    builder->bytes[0] = 'M';
+    builder->bytes[1] = 'L';
+    builder->bytes[2] = 'I';
+    builder->bytes[3] = 'R';
+    /* version 0, flags 0 */
+    builder->len = 12;
+}
+
+static void builder_op(module_builder *builder, uint8_t opcode)
+{
+    builder->bytes[builder->len++] = opcode;
+    builder->count++;
+}
+
+static void builder_const(module_builder *builder, int64_t value)
+{
+    uint64_t bits = (uint64_t)value;
+    int shift;
+
+    builder->bytes[builder->len++] = OP_CONST;
+    for (shift = 0; shift < 64; shift += 8) {
+        builder->bytes[builder->len++] = (uint8_t)((bits >> shift) & 0xFFu);
+    }
+    builder->count++;
+}
+
+static void builder_finish(module_builder *builder)
+{
+    put_u32(&builder->bytes[8], builder->count);
+}
+
+static moonln_context_t *new_context(void)
+{
+    moonln_context_t *context = NULL;
+    CHECK(moonln_context_create(&context) == MOONLN_OK);
+    CHECK(context != NULL);
+    return context;
+}
+
+static void test_status_classes(void)
+{
+    CHECK(moonln_status_class(MOONLN_OK) == MOONLN_CLASS_NONE);
+    CHECK(moonln_status_class(MOONLN_E_INVALID_ARGUMENT) == MOONLN_CLASS_HOST);
+    CHECK(moonln_status_class(MOONLN_E_STALE_HANDLE) == MOONLN_CLASS_HOST);
+    CHECK(moonln_status_class(MOONLN_E_VERIFY) == MOONLN_CLASS_GUEST);
+    CHECK(moonln_status_class(MOONLN_E_TRAP) == MOONLN_CLASS_GUEST);
+    CHECK(moonln_status_class(MOONLN_E_BUDGET_EXCEEDED) == MOONLN_CLASS_ENVIRONMENT);
+    CHECK(moonln_status_class(MOONLN_E_PANIC) == MOONLN_CLASS_RUNTIME);
+    /* A code this build does not know is not a reason to trust the Context. */
+    CHECK(moonln_status_class((moonln_status_t)999) == MOONLN_CLASS_RUNTIME);
+}
+
+static void test_slice_runs_a_module(void)
+{
+    module_builder builder;
+    moonln_context_t *context;
+    moonln_handle_t module;
+    int64_t value = -1;
+
+    builder_init(&builder);
+    builder_const(&builder, 2);
+    builder_const(&builder, 3);
+    builder_op(&builder, OP_ADD);
+    builder_const(&builder, 4);
+    builder_op(&builder, OP_MUL);
+    builder_op(&builder, OP_RET);
+    builder_finish(&builder);
+
+    context = new_context();
+    CHECK(moonln_module_load(context, builder.bytes, builder.len, &module) ==
+          MOONLN_OK);
+    CHECK(moonln_module_run(context, module, &value) == MOONLN_OK);
+    CHECK(value == 20);
+    CHECK(moonln_module_unload(context, module) == MOONLN_OK);
+    CHECK(moonln_context_destroy(context) == MOONLN_OK);
+}
+
+static void test_slice_rejects_an_invalid_module(void)
+{
+    module_builder builder;
+    moonln_context_t *context;
+    moonln_handle_t module;
+    moonln_diagnostic_t diagnostic;
+
+    /* Decodes, but ends without `ret`: the verifier must refuse it. */
+    builder_init(&builder);
+    builder_const(&builder, 1);
+    builder_const(&builder, 2);
+    builder_op(&builder, OP_ADD);
+    builder_finish(&builder);
+
+    context = new_context();
+    CHECK(moonln_module_load(context, builder.bytes, builder.len, &module) ==
+          MOONLN_E_VERIFY);
+
+    memset(&diagnostic, 0, sizeof diagnostic);
+    diagnostic.struct_size = (uint32_t)sizeof diagnostic;
+    CHECK(moonln_context_diagnostic(context, &diagnostic) == MOONLN_OK);
+    CHECK(diagnostic.code == MOONLN_E_VERIFY);
+    CHECK(diagnostic.failure_class == MOONLN_CLASS_GUEST);
+    CHECK(diagnostic.message_len > 0);
+    CHECK(diagnostic.ir_offset > 0);
+
+    /* A rejected module left no trace: the Context is still usable. */
+    builder_init(&builder);
+    builder_const(&builder, 7);
+    builder_op(&builder, OP_RET);
+    builder_finish(&builder);
+    CHECK(moonln_module_load(context, builder.bytes, builder.len, &module) ==
+          MOONLN_OK);
+    CHECK(moonln_context_destroy(context) == MOONLN_OK);
+}
+
+static void test_slice_trap_leaves_the_context_usable(void)
+{
+    module_builder builder;
+    moonln_context_t *context;
+    moonln_handle_t bad;
+    moonln_handle_t good;
+    int64_t value = -1;
+
+    context = new_context();
+
+    builder_init(&builder);
+    builder_const(&builder, 1);
+    builder_const(&builder, 0);
+    builder_op(&builder, OP_DIV);
+    builder_op(&builder, OP_RET);
+    builder_finish(&builder);
+    CHECK(moonln_module_load(context, builder.bytes, builder.len, &bad) ==
+          MOONLN_OK);
+
+    builder_init(&builder);
+    builder_const(&builder, 2);
+    builder_const(&builder, 2);
+    builder_op(&builder, OP_ADD);
+    builder_op(&builder, OP_RET);
+    builder_finish(&builder);
+    CHECK(moonln_module_load(context, builder.bytes, builder.len, &good) ==
+          MOONLN_OK);
+
+    CHECK(moonln_module_run(context, bad, &value) == MOONLN_E_TRAP);
+    CHECK(value == -1); /* a failed run writes nothing */
+
+    CHECK(moonln_module_run(context, good, &value) == MOONLN_OK);
+    CHECK(value == 4);
+    CHECK(moonln_context_destroy(context) == MOONLN_OK);
+}
+
+static void test_slice_stale_handle(void)
+{
+    module_builder builder;
+    moonln_context_t *context;
+    moonln_handle_t module;
+    int64_t value = 0;
+
+    builder_init(&builder);
+    builder_const(&builder, 1);
+    builder_op(&builder, OP_RET);
+    builder_finish(&builder);
+
+    context = new_context();
+    CHECK(moonln_module_load(context, builder.bytes, builder.len, &module) ==
+          MOONLN_OK);
+    CHECK(moonln_module_unload(context, module) == MOONLN_OK);
+    CHECK(moonln_module_run(context, module, &value) == MOONLN_E_STALE_HANDLE);
+    CHECK(moonln_module_unload(context, module) == MOONLN_E_STALE_HANDLE);
+    CHECK(moonln_context_destroy(context) == MOONLN_OK);
+}
+
+static void test_slice_rejects_null_arguments(void)
+{
+    moonln_context_t *context;
+    moonln_handle_t module;
+    moonln_diagnostic_t diagnostic;
+    int64_t value = 0;
+    const uint8_t *no_bytes = NULL;
+
+    CHECK(moonln_context_create(NULL) == MOONLN_E_INVALID_ARGUMENT);
+    CHECK(moonln_context_destroy(NULL) == MOONLN_E_INVALID_ARGUMENT);
+    CHECK(moonln_module_load(NULL, NULL, 0, NULL) == MOONLN_E_INVALID_ARGUMENT);
+    CHECK(moonln_module_unload(NULL, module) == MOONLN_E_INVALID_ARGUMENT);
+    CHECK(moonln_module_run(NULL, module, &value) == MOONLN_E_INVALID_ARGUMENT);
+
+    context = new_context();
+    CHECK(moonln_module_load(context, no_bytes, 4, &module) ==
+          MOONLN_E_INVALID_ARGUMENT);
+    CHECK(moonln_module_load(context, no_bytes, 0, NULL) ==
+          MOONLN_E_INVALID_ARGUMENT);
+    CHECK(moonln_module_run(context, module, NULL) == MOONLN_E_INVALID_ARGUMENT);
+    CHECK(moonln_context_diagnostic(context, NULL) == MOONLN_E_INVALID_ARGUMENT);
+
+    memset(&diagnostic, 0, sizeof diagnostic);
+    diagnostic.struct_size = 8;
+    CHECK(moonln_context_diagnostic(context, &diagnostic) ==
+          MOONLN_E_INVALID_ARGUMENT);
+    CHECK(moonln_context_destroy(context) == MOONLN_OK);
+}
+
 int main(void)
 {
     test_version();
@@ -145,6 +382,12 @@ int main(void)
     test_status_names();
     test_unknown_status_codes();
     test_status_names_are_stable();
+    test_status_classes();
+    test_slice_runs_a_module();
+    test_slice_rejects_an_invalid_module();
+    test_slice_trap_leaves_the_context_usable();
+    test_slice_stale_handle();
+    test_slice_rejects_null_arguments();
 
     printf("abi_call: %d checks, %d failure(s)\n", checks, failures);
     return failures == 0 ? 0 : 1;

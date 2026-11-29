@@ -126,8 +126,10 @@ sheet: the question, the evidence, and the consequence of refusal.
 | ADR-0015 | No new work; it constrains how bindings are written |
 
 Accepting all six closes the Phase 1 exit criterion "ADR-0001…0004 reviewed; each
-is either Accepted or explicitly revised". The remaining Phase 1 gap is the
-benchmark harness (roadmap 1.11), which is work, not a decision.
+is either Accepted or explicitly revised". Nothing else in Phase 1 is outstanding:
+the benchmark harness (roadmap 1.11) now exists in `benches/harness` with a
+committed baseline, and ADR-0004 and ADR-0014 have working implementations behind
+them. What is left is the review itself.
 
 ## 7. Template
 

@@ -55,6 +55,25 @@ jobs:
       - uses: actions/checkout@v4
       - run: cargo test --workspace
 
+  cross-platform:
+    name: build and test on ${{ matrix.os }}
+    # The layout assertions in moonln-abi-types are compile-time, so they only
+    # mean something if the crate is compiled somewhere other than x86-64 Linux.
+    # No C or .NET steps here: those need per-platform linking that this job is
+    # not trying to prove, and the Linux jobs already cover them.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --workspace
+      - name: Build the C ABI library
+        run: cargo build -p moonln-abi --release
+      - name: Benchmark harness runs on this platform
+        run: cargo run --release --quiet -p bench -- --report
+
   documentation:
     name: documentation integrity
     runs-on: ubuntu-latest

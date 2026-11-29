@@ -38,7 +38,10 @@ namespace MoonLn
         /// <summary>The module requested a capability the runtime does not know.</summary>
         UnknownCapability = 7,
 
-        /// <summary>Execution trapped; the context is poisoned.</summary>
+        /// <summary>
+        /// Execution trapped: divide by zero, overflow, bad stack. The context stays
+        /// usable; only <see cref="Panic"/> poisons it.
+        /// </summary>
         Trap = 8,
 
         /// <summary>A resource budget was exceeded.</summary>
@@ -61,11 +64,19 @@ namespace MoonLn
         /// <param name="status">The status to test.</param>
         public static bool IsSuccess(this MoonLnStatus status) => status == MoonLnStatus.Ok;
 
-        // Classification (which failure class a code belongs to, and whether a
-        // context survives it) is runtime semantics: `Status::failure_class` in
-        // Rust, documented in docs/02-interop/error-model.md. The binding does not
-        // re-derive it, because a second copy would drift. When the ABI exports
-        // moonln_status_class, this is where it will be surfaced.
+        /// <summary>
+        /// Asks the runtime who is expected to fix this failure.
+        /// </summary>
+        /// <param name="status">The status to classify.</param>
+        /// <returns>The class the runtime reports for the code.</returns>
+        /// <remarks>
+        /// Classification is runtime semantics, documented in
+        /// docs/02-interop/error-model.md. The binding does not re-derive it: it asks
+        /// <c>moonln_status_class</c>, so a code added to the runtime is classified
+        /// correctly here without a change in C#.
+        /// </remarks>
+        public static MoonLnStatusClass ClassOf(this MoonLnStatus status) =>
+            (MoonLnStatusClass)NativeMethods.StatusClass((int)status);
 
         internal static MoonLnStatus FromCode(int code)
         {

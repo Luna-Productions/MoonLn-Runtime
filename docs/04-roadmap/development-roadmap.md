@@ -116,8 +116,8 @@ Interpreter implementation, module format, any Luna Script work, any .NET code.
 | 1.3 | Architecture checks | Done as `tools/archcheck`: layers, cycles, external dependencies, .NET optionality, `unsafe` policy, header/library symbols |
 | 1.4 | CI | `.github/workflows/ci.yml` with ten jobs, including the .NET-free build and the .NET binding. Green on GitHub. The first run failed the dependency-policy job for three reasons no local check covered, which is why `scripts/check.sh` now runs cargo-deny too |
 | 1.5–1.9 | Spikes S1–S5 | Done, with raw output committed under `spikes/results/` and a report per spike |
-| 1.10 | `moonln_abi_version`, `moonln_status_name`, C program | Done. `ffi/tests/abi_call.c` runs 46 checks against the built library; the C++ variant runs 10 |
-| 1.11 | Benchmark harness skeleton | **Not done.** The spikes measure once, by hand. A repeatable harness with a recorded baseline is still missing and is the first item of Phase 2 |
+| 1.10 | `moonln_abi_version`, `moonln_status_name`, C program | Done, and extended: nine functions, `ffi/tests/abi_call.c` runs 100 checks against the built library, the C++ variant 10, and the .NET binding 94 |
+| 1.11 | Benchmark harness skeleton | Done. `benches/harness` measures context create/destroy, module load and module run, records a baseline in `benches/baseline.txt` and gates a 10% regression |
 
 ### Exit criteria, assessed
 
@@ -155,6 +155,25 @@ correctly, and can be driven from Rust, C and the CLI.
 | 2.9 | `tests/abi` C conformance + symbol surface test | Every documented code reachable |
 | 2.10 | Module format spec (ADR-0005) and fixtures | `tests/corpus/` |
 | 2.11 | Benchmarks: startup, call, dispatch, GC | Compared to Phase 1 baseline |
+
+### Progress
+
+| # | State |
+| --- | --- |
+| 2.1 | Partly done. Context lifecycle and the handle table exist in `moonln-core`; values beyond `i64`, the heap and the collector do not, and are gated on `O-03`/`O-04` |
+| 2.2 | Partly done. MoIR v0 encode/decode and the verifier exist in `moonln-core` ([MoIR v0](../02-interop/moir-v0.md)); type descriptors and the v1 instruction set do not |
+| 2.3 | Not started |
+| 2.4 | Partly done. A stack interpreter with traps and a step budget runs v0; safepoints and superinstructions belong to the register machine that replaces it |
+| 2.5 | Not started. `moonln-core` is usable directly, but there is no engine trait or builder API |
+| 2.6 | Partly done. Nine functions, all wrapped in `catch_unwind`, all documented with their error codes and thread-safety class |
+| 2.7 | Not started |
+| 2.8 | Not started |
+| 2.9 | Partly done. The symbol-surface test runs in `archcheck` and the C conformance program covers every code the slice can reach; the corpus does not exist |
+| 2.10 | Not started (ADR-0005 reserved) |
+| 2.11 | Partly done. Startup, load and dispatch are measured with a committed baseline; GC benchmarks wait for the collector |
+
+Read this table as "what is left", not as a score: the phase is defined by its exit
+criteria below, and three of the five are still open.
 
 ### Exit criteria
 

@@ -1,11 +1,13 @@
 /*
  * moonln.h — MoonLn Tier-1 C ABI.
  *
- * STATUS: design proposal under review, with a partial implementation. The two
- * operations below (moonln_abi_version, moonln_status_name) are implemented in
- * crates/moonln-abi and exercised by ffi/tests/abi_call.c, which links against
- * the built library. Context, module, value and capability operations are not
- * declared yet: they belong to Phase 2 and depend on O-03 and O-04.
+ * STATUS: design proposal under review, with the first executable slice
+ * implemented. Version negotiation, status naming and classification, and the
+ * Context and module operations below are implemented in crates/moonln-abi over
+ * crates/moonln-core, and exercised by ffi/tests/abi_call.c, which links against
+ * the built library. Value, capability, dependency and streaming operations are
+ * not declared yet: they need the value representation (O-03) and the collector
+ * (O-04).
  *
  * The header is compile-tested on every push (ffi/tests/abi_smoke.c) and its
  * symbol set is compared with the library's exports (tools/archcheck).
@@ -199,6 +201,123 @@ moonln_status_t moonln_abi_version(moonln_abi_version_t *out);
  * Thread safety: thread-safe, no Context required.
  */
 const char *moonln_status_name(moonln_status_t code);
+
+/*
+ * Classifies a status code: who is expected to fix the failure. This is what
+ * decides whether retrying is meaningful (docs/02-interop/error-model.md §2).
+ *
+ * Returns a MOONLN_CLASS_* value. An unknown code yields MOONLN_CLASS_RUNTIME,
+ * because a code this build does not understand is not a reason to keep trusting
+ * the Context. Never fails.
+ *
+ * Thread safety: thread-safe, no Context required.
+ */
+uint32_t moonln_status_class(moonln_status_t code);
+
+/* ---------------------------------------------------------------------------
+ * Context and module operations
+ *
+ * These are the operations of the first executable slice: a host creates a
+ * Context, loads a verified module image, runs it once, reads the result, and
+ * destroys the Context.
+ *
+ * Lifetime rules:
+ *   - a moonln_context_t is owned by the runtime and released only by
+ *     moonln_context_destroy; using it afterwards is undefined behaviour;
+ *   - a module is named by a moonln_handle_t, not a pointer, so a handle kept
+ *     past unload yields MOONLN_E_STALE_HANDLE instead of a dangling reference;
+ *   - handles are valid only in the Context that issued them.
+ *
+ * Every function validates its arguments before doing anything and writes its
+ * output only on success, so a failed call leaves caller storage untouched.
+ * ------------------------------------------------------------------------- */
+
+/*
+ * Creates a Context.
+ *
+ * Errors: MOONLN_E_INVALID_ARGUMENT when out is NULL.
+ *
+ * Thread safety: thread-safe. The returned Context is context-affine: it may be
+ * used from any thread, but not from two threads at once.
+ */
+moonln_status_t moonln_context_create(moonln_context_t **out);
+
+/*
+ * Destroys a Context and everything it owns, including loaded modules.
+ *
+ * Errors: MOONLN_E_INVALID_ARGUMENT when context is NULL; MOONLN_E_PANIC when a
+ *         destructor panicked (the Context is gone either way).
+ *
+ * Destroying a Context twice is undefined behaviour: the pointer is opaque, so
+ * the runtime cannot detect it. Set your own reference to NULL after the call.
+ *
+ * Thread safety: context-affine.
+ */
+moonln_status_t moonln_context_destroy(moonln_context_t *context);
+
+/*
+ * Decodes, verifies and loads a module image (MoIR v0, see
+ * docs/02-interop/moir-v0.md).
+ *
+ * Verification happens before the module enters the Context, so a rejected image
+ * leaves no trace and cannot be run by accident.
+ *
+ * Errors: MOONLN_E_INVALID_ARGUMENT when out_module is NULL, or when bytes is
+ *         NULL and len is non-zero; MOONLN_E_VERIFY when the image is malformed
+ *         or fails verification (read moonln_context_diagnostic for the offset);
+ *         MOONLN_E_BUDGET_EXCEEDED when the image exceeds the module size limit.
+ *
+ * Thread safety: context-affine.
+ */
+moonln_status_t moonln_module_load(moonln_context_t *context,
+                                   const uint8_t *bytes,
+                                   size_t len,
+                                   moonln_handle_t *out_module);
+
+/*
+ * Unloads a module and invalidates its handle.
+ *
+ * Errors: MOONLN_E_INVALID_ARGUMENT when context is NULL; MOONLN_E_STALE_HANDLE
+ *         when the handle does not name a live module in this Context.
+ *
+ * Thread safety: context-affine.
+ */
+moonln_status_t moonln_module_unload(moonln_context_t *context,
+                                     moonln_handle_t module);
+
+/*
+ * Runs a module to completion and writes its result.
+ *
+ * The step budget is the runtime default. A guest fault is reported as
+ * MOONLN_E_TRAP and does not invalidate the Context: other modules may still run
+ * (error model §3).
+ *
+ * Errors: MOONLN_E_INVALID_ARGUMENT when context or out_value is NULL;
+ *         MOONLN_E_STALE_HANDLE when the handle names no live module;
+ *         MOONLN_E_TRAP when the guest faulted; MOONLN_E_BUDGET_EXCEEDED when the
+ *         step budget ran out; MOONLN_E_PANIC when the Context is poisoned.
+ *
+ * Thread safety: context-affine.
+ */
+moonln_status_t moonln_module_run(moonln_context_t *context,
+                                  moonln_handle_t module,
+                                  int64_t *out_value);
+
+/*
+ * Copies the Context's most recent diagnostic into caller storage.
+ *
+ * out->struct_size must be set by the caller to sizeof(moonln_diagnostic_t) or
+ * more; a larger value is accepted and the trailing bytes are left untouched, so
+ * a host built against a newer minor version keeps working. When no operation has
+ * failed the diagnostic is all zero with code MOONLN_OK.
+ *
+ * Errors: MOONLN_E_INVALID_ARGUMENT when context or out is NULL, or when
+ *         struct_size is smaller than sizeof(moonln_diagnostic_t).
+ *
+ * Thread safety: context-affine.
+ */
+moonln_status_t moonln_context_diagnostic(moonln_context_t *context,
+                                          moonln_diagnostic_t *out);
 
 /* ---------------------------------------------------------------------------
  * Layout guarantees, asserted at compile time on every build

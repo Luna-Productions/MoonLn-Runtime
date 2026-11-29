@@ -46,7 +46,8 @@ introduce:
    binding does not decide it either.
 4. **No binding generator in v0.1.** Bindings are hand-written against the
    header. A generator is worth writing when the surface is large and stable;
-   today it is two functions and a struct.
+   today it is nine functions and two structs, which is still not enough surface to
+   justify a generator.
 5. **.NET stays optional, and that is tested.** CI builds and tests the workspace
    with .NET removed from `PATH`, and separately builds and tests the .NET
    binding. Both jobs are required.
@@ -95,7 +96,7 @@ Neutral:
 | --- | --- |
 | C# as the universal hub (every language → .NET → MoonLn) | Makes .NET mandatory (`D-01`), adds a second GC and a second process model to every embedding, and costs 33 ms of start-up before any runtime code runs |
 | One binding per language, maintained in this repository | Each language brings its toolchain, its test runner and its release cadence into the runtime repository; the repository would become a package zoo |
-| A binding generator for every language now | The surface is two functions; a generator would be more code than the bindings it produces, and it would freeze decisions that are still open |
+| A binding generator for every language now | The surface is nine functions; a generator would be more code than the bindings it produces, and it would freeze decisions that are still open |
 | An IPC/RPC protocol instead of FFI | Adds a serialization boundary, a daemon and a versioning problem to solve a problem that a stable C ABI already solves |
 | C# binding generated from the header by reflection at run time | `DllImport` needs static declarations; runtime lookup would lose type safety and the archcheck rule |
 

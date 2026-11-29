@@ -43,7 +43,7 @@ exists to prevent (`R-01`).
 | ABI version negotiation | Implemented, host-side comparison |
 | Status codes and names | Implemented, 0-12 frozen |
 | A conformance program a language can copy | `ffi/tests/abi_call.c`, `abi_call_cpp.cpp`, `bindings/csharp` |
-| Error model (classes, poisoning) | Specified in [error-model.md](error-model.md), not implemented |
+| Error model (classes, poisoning) | Specified in [error-model.md](error-model.md) and implemented in the ABI (`moonln_status_class`, `moonln_context_diagnostic`, poisoning) |
 | Intrinsic catalogue | Specified as a process, no catalogue |
 
 That is everything. There is no verifier, no loader, no execution engine, no

@@ -58,11 +58,11 @@ MoonLn-Runtime/
 │   └── 06-spikes/                 # exists: one report per experiment
 ├── crates/
 │   ├── moonln-abi-types/          # exists (L0): POD layout, error codes, versions
-│   ├── moonln-abi/                # exists (L5): C facade, two functions implemented
-│   ├── moonln-core/               # L1  values, heap, GC, handles, context
-│   ├── moonln-code/               # L2  MoIR, encoding, verifier
+│   ├── moonln-abi/                # exists (L5): C facade, nine functions implemented
+│   ├── moonln-core/               # exists (L1): context, handles, MoIR v0, verifier, interpreter
+│   ├── moonln-code/               # L2  MoIR, encoding, verifier (split out at MoIR v1)
 │   ├── moonln-loader/             # L2  containers, linking
-│   ├── moonln-vm/                 # L3  interpreter
+│   ├── moonln-vm/                 # L3  interpreter (split out at MoIR v1)
 │   ├── moonln-aot/                # L3  AOT compiler (Phase 4)
 │   ├── moonln-jit/                # L3  deferred (Phase 7, feature-gated)
 │   ├── moonln-services/           # L4  capabilities, schedulers, tracing sinks

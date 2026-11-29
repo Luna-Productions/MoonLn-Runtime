@@ -47,6 +47,9 @@ namespace MoonLn.Tests
             CheckNativeArgumentHandling();
             CheckRuntimeAgainstHeader(headerCodes, headerVersion);
             CheckCompatibilityCheck();
+            CheckDiagnosticLayout();
+            CheckStatusClasses();
+            CheckSlice();
 
             Console.WriteLine($"csharp binding: {_checks} checks, {_failures} failure(s)");
             return _failures == 0 ? 0 : 1;
@@ -240,6 +243,111 @@ namespace MoonLn.Tests
                 "Run this program from inside the repository, or pass the repository root as the first argument.");
         }
 
+        private static void CheckDiagnosticLayout()
+        {
+            Check(Marshal.SizeOf<MoonLnDiagnostic>() == 544, "MoonLnDiagnostic is 544 bytes");
+            Check(Marshal.SizeOf<MoonLnDiagnostic>() == MoonLnDiagnostic.SizeInBytes, "SizeInBytes agrees with the marshaller");
+            Check(Marshal.OffsetOf<MoonLnDiagnostic>(nameof(MoonLnDiagnostic.StructSize)).ToInt64() == 0, "struct_size at offset 0");
+            Check(Marshal.OffsetOf<MoonLnDiagnostic>(nameof(MoonLnDiagnostic.Code)).ToInt64() == 4, "code at offset 4");
+            Check(Marshal.OffsetOf<MoonLnDiagnostic>(nameof(MoonLnDiagnostic.FailureClass)).ToInt64() == 8, "failure_class at offset 8");
+            Check(Marshal.OffsetOf<MoonLnDiagnostic>(nameof(MoonLnDiagnostic.MessageLength)).ToInt64() == 20, "message_len at offset 20");
+            Check(Marshal.OffsetOf<MoonLnDiagnostic>(nameof(MoonLnDiagnostic.IrOffset)).ToInt64() == 24, "ir_offset at offset 24");
+            Check(Marshal.OffsetOf<MoonLnDiagnostic>(nameof(MoonLnDiagnostic.Message)).ToInt64() == 32, "message at offset 32");
+            Check(Marshal.SizeOf<MoonLnHandle>() == 8, "MoonLnHandle is 8 bytes");
+        }
+
+        /// <summary>
+        /// The class comes from the runtime, not from a table in the binding, so this
+        /// asks the runtime and compares with the enum. A code the binding has never
+        /// heard of is still classified correctly.
+        /// </summary>
+        private static void CheckStatusClasses()
+        {
+            foreach (MoonLnStatus status in (MoonLnStatus[])Enum.GetValues(typeof(MoonLnStatus)))
+            {
+                Check(Enum.IsDefined(typeof(MoonLnStatusClass), status.ClassOf()), $"{status} has a defined class");
+            }
+
+            Check(MoonLnStatus.Ok.ClassOf() == MoonLnStatusClass.None, "ok is class none");
+            Check(MoonLnStatus.Verify.ClassOf() == MoonLnStatusClass.Guest, "verify is a guest failure");
+            Check(MoonLnStatus.Trap.ClassOf() == MoonLnStatusClass.Guest, "trap is a guest failure");
+            Check(MoonLnStatus.StaleHandle.ClassOf() == MoonLnStatusClass.Host, "a stale handle is a host bug");
+            Check(MoonLnStatus.Panic.ClassOf() == MoonLnStatusClass.Runtime, "panic is a runtime failure");
+            Check(((MoonLnStatus)999).ClassOf() == MoonLnStatusClass.Runtime, "an unknown code is a runtime failure");
+        }
+
+        /// <summary>
+        /// The first executable slice, exercised through the binding the way a .NET
+        /// host would: create, load, run, read the diagnostic, unload, dispose.
+        /// </summary>
+        private static void CheckSlice()
+        {
+            byte[] arithmetic = new MoIrBuilder()
+                .Const(2).Const(3).Op(MoIrBuilder.Add)
+                .Const(4).Op(MoIrBuilder.Mul)
+                .Op(MoIrBuilder.Ret)
+                .ToImage();
+
+            using (var context = MoonLnContext.Create())
+            {
+                MoonLnHandle module = context.Load(arithmetic);
+                Check(context.Run(module) == 20, "a loaded module returns its value");
+
+                // A trap is a guest failure: the context stays usable afterwards.
+                byte[] dividesByZero = new MoIrBuilder()
+                    .Const(1).Const(0).Op(MoIrBuilder.Div).Op(MoIrBuilder.Ret).ToImage();
+                MoonLnHandle bad = context.Load(dividesByZero);
+                bool trapped = false;
+                try
+                {
+                    context.Run(bad);
+                }
+                catch (MoonLnStatusException exception)
+                {
+                    trapped = exception.Status == MoonLnStatus.Trap;
+                }
+
+                Check(trapped, "dividing by zero reports a trap");
+                Check(context.Diagnostic().Code == MoonLnStatus.Trap, "the trap is recorded in the diagnostic");
+                Check(context.Run(module) == 20, "the context is still usable after a trap");
+
+                // A rejected image is not loaded, and the reason survives the call.
+                byte[] noRet = new MoIrBuilder().Const(1).Const(2).Op(MoIrBuilder.Add).ToImage();
+                bool rejected = false;
+                try
+                {
+                    context.Load(noRet);
+                }
+                catch (MoonLnStatusException exception)
+                {
+                    rejected = exception.Status == MoonLnStatus.Verify;
+                }
+
+                Check(rejected, "a module that fails verification is rejected");
+
+                MoonLnDiagnostic diagnostic = context.Diagnostic();
+                Check(diagnostic.Code == MoonLnStatus.Verify, "the rejection is recorded in the diagnostic");
+                Check(diagnostic.FailureClass == MoonLnStatusClass.Guest, "the rejection is a guest failure");
+                Check(diagnostic.MessageLength > 0, "the diagnostic carries a message");
+                Check(diagnostic.MessageText.Length > 0, "the message decodes as text");
+                Check(diagnostic.IrOffset > 0, "the diagnostic carries an IR offset");
+
+                // Unloading invalidates the handle instead of leaving a dangling one.
+                context.Unload(module);
+                bool stale = false;
+                try
+                {
+                    context.Run(module);
+                }
+                catch (MoonLnStatusException exception)
+                {
+                    stale = exception.Status == MoonLnStatus.StaleHandle;
+                }
+
+                Check(stale, "an unloaded handle is reported as stale, not dereferenced");
+            }
+        }
+
         // ----------------------------------------------------------- harness ---
 
         private static void Check(bool condition, string description)
@@ -249,6 +357,50 @@ namespace MoonLn.Tests
             {
                 _failures++;
                 Console.Error.WriteLine($"FAIL: {description}");
+            }
+        }
+
+        /// <summary>
+        /// Builds MoIR v0 images by hand, so the test does not need the Rust tooling
+        /// to produce a module (docs/02-interop/moir-v0.md).
+        /// </summary>
+        private sealed class MoIrBuilder
+        {
+            public const byte ConstOp = 0x01;
+            public const byte Add = 0x02;
+            public const byte Sub = 0x03;
+            public const byte Mul = 0x04;
+            public const byte Div = 0x05;
+            public const byte Dup = 0x06;
+            public const byte Drop = 0x07;
+            public const byte Ret = 0x08;
+
+            private readonly List<byte> _instructions = new List<byte>();
+            private uint _count;
+
+            public MoIrBuilder Const(long value)
+            {
+                _instructions.Add(ConstOp);
+                _instructions.AddRange(BitConverter.GetBytes(value));
+                _count++;
+                return this;
+            }
+
+            public MoIrBuilder Op(byte opcode)
+            {
+                _instructions.Add(opcode);
+                _count++;
+                return this;
+            }
+
+            public byte[] ToImage()
+            {
+                var image = new List<byte> { (byte)'M', (byte)'L', (byte)'I', (byte)'R' };
+                image.AddRange(BitConverter.GetBytes((ushort)0)); // version
+                image.AddRange(BitConverter.GetBytes((ushort)0)); // flags
+                image.AddRange(BitConverter.GetBytes(_count));
+                image.AddRange(_instructions);
+                return image.ToArray();
             }
         }
     }

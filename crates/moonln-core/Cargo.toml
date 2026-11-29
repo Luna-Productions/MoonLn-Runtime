@@ -1,0 +1,14 @@
+[package]
+name = "moonln-core"
+description = "Context, handle table, MoIR verifier and interpreter for the MoonLn runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+moonln-abi-types.workspace = true
