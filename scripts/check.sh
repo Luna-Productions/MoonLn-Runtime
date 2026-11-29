@@ -4,7 +4,8 @@
 # Design notes:
 #   * it does not stop at the first failure, so one run reports every problem;
 #   * the .NET steps are skipped with a note when no SDK is installed, which is
-#     the supported state for a Rust-only checkout;
+#     the supported state for a Rust-only checkout, and so is `cargo deny` when
+#     the tool is absent -- CI is the authority in both cases;
 #   * it needs nothing but cargo, a C compiler and (optionally) the .NET SDK.
 set -u
 cd "$(dirname "$0")/.." || exit 2
@@ -46,6 +47,12 @@ run "C conformance"     sh -c 'cc -std=c11 -I ffi/include ffi/tests/abi_call.c \
 run "C++ conformance"   sh -c 'c++ -std=c++17 -I ffi/include ffi/tests/abi_call_cpp.cpp \
                             target/release/libmoonln_abi.a -lpthread -ldl -lm \
                             -o target/abi_call_cpp && ./target/abi_call_cpp'
+
+if command -v cargo-deny > /dev/null 2>&1; then
+    run "dependency policy" cargo deny check
+else
+    skip "dependency policy" "cargo-deny not installed; CI still enforces it"
+fi
 
 if command -v dotnet > /dev/null 2>&1; then
     run ".NET binding build"  dotnet build bindings/csharp/MoonLn.Runtime/MoonLn.Runtime.csproj \

@@ -22,7 +22,10 @@ license = "Apache-2.0"
 repository = "https://github.com/g3stavo73/MoonLn-Runtime"
 
 [workspace.dependencies]
-moonln-abi-types = { path = "crates/moonln-abi-types" }
+# The version is not decoration: `cargo deny` bans wildcard dependencies, and an
+# internal crate is a dependency like any other. It moves in lockstep with
+# `workspace.package.version`.
+moonln-abi-types = { path = "crates/moonln-abi-types", version = "0.1.0" }
 
 [workspace.lints.rust]
 # Memory safety is a stated priority (C-22), so unsafe code is opt-in per crate
