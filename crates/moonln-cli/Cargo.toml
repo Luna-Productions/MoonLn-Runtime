@@ -1,0 +1,20 @@
+[package]
+name = "moonln-cli"
+description = "The moonln command: run, verify and inspect a MoIR module"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "moonln"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+moonln-abi-types.workspace = true
+moonln-core = { path = "../moonln-core", version = "0.1.0" }

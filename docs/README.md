@@ -108,6 +108,7 @@ Documents describe the contract; these files make parts of it checkable.
 | [`ffi/tests/abi_smoke.c`](../ffi/tests/abi_smoke.c) | Compile-time contract test: struct sizes, field offsets, code values, C++ compatibility. |
 | [`ffi/tests/abi_call.c`](../ffi/tests/abi_call.c) | Link-time conformance test: builds MoIR images by hand, loads and runs them, and checks every status the slice can produce (100 checks). |
 | [`benches/harness`](../benches/harness/) | Benchmark harness with a committed baseline and a regression gate. |
+| [`crates/moonln-cli`](../crates/moonln-cli/) | The `moonln` command: `run`, `verify` and `inspect`, with stable exit codes. |
 | [`tools/doccheck`](../tools/doccheck/) | Documentation integrity checker: Rust crate, standard library only. Links, anchors, tables, fences, requirement ids, reachability, ADR coverage. |
 | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Runs both of the above, plus formatting, clippy, tests, architecture rules, the C/C++ link tests, the .NET-free build and the dependency policy, on every push and pull request. |
 | [`assets/brand/`](../assets/brand/) | Logo system and preview gallery. |

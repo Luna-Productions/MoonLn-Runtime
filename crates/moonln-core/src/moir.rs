@@ -75,6 +75,21 @@ impl Op {
         }
     }
 
+    /// The mnemonic used by diagnostics and by the `inspect` command.
+    #[must_use]
+    pub const fn mnemonic(self) -> &'static str {
+        match self {
+            Self::Const(_) => "const",
+            Self::Add => "add",
+            Self::Sub => "sub",
+            Self::Mul => "mul",
+            Self::Div => "div",
+            Self::Dup => "dup",
+            Self::Drop => "drop",
+            Self::Ret => "ret",
+        }
+    }
+
     /// Bytes this operation occupies, opcode included.
     #[must_use]
     pub const fn encoded_len(self) -> usize {

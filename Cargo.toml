@@ -10,6 +10,7 @@ members = [
   "crates/moonln-abi-types",
   "crates/moonln-core",
   "crates/moonln-abi",
+  "crates/moonln-cli",
   "tools/archcheck",
   "tools/doccheck",
   "benches/harness",

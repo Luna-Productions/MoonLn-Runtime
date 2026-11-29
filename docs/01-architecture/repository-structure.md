@@ -68,7 +68,7 @@ MoonLn-Runtime/
 │   ├── moonln-services/           # L4  capabilities, schedulers, tracing sinks
 │   ├── moonln-host/               # L5  Rust embedding API (composition root)
 │   ├── moonln-debug/              # L5  inspection protocol
-│   ├── moonln-cli/                # L5  run / verify / inspect / bench
+│   ├── moonln-cli/                # exists (L5): the `moonln` command — run / verify / inspect
 │   └── moonln-netmoon/            # L5  optional .NET bridge (Phase 6)
 ├── ffi/
 │   ├── include/moonln.h           # exists: canonical C header (Tier 1)

@@ -47,6 +47,8 @@ pub(crate) fn load(path: &Path) -> Result<Manifest, String> {
 pub(crate) fn parse(text: &str) -> Result<Manifest, String> {
     let mut manifest = Manifest::default();
     let mut section = String::new();
+    // Set while inside an array-of-tables section, whose keys are not read.
+    let mut in_array_table = false;
 
     for line in logical_lines(text) {
         let line = line.trim();
@@ -55,9 +57,12 @@ pub(crate) fn parse(text: &str) -> Result<Manifest, String> {
         }
 
         if let Some(rest) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
-            if rest.starts_with('[') {
-                return Err(format!("array-of-tables not supported: {line}"));
+            if let Some(name) = rest.strip_prefix('[') {
+                in_array_table = true;
+                section = name.trim().to_string();
+                continue;
             }
+            in_array_table = false;
             section = rest.trim().to_string();
             // `[dependencies.serde]` declares a dependency named `serde`.
             if let Some(name) = section
@@ -71,6 +76,10 @@ pub(crate) fn parse(text: &str) -> Result<Manifest, String> {
                     optional: false,
                 });
             }
+            continue;
+        }
+
+        if in_array_table {
             continue;
         }
 
@@ -278,8 +287,24 @@ mod tests {
     }
 
     #[test]
-    fn rejects_array_of_tables() {
-        assert!(parse("[[bin]]\nname = \"x\"\n").is_err());
+    fn skips_array_of_tables_without_losing_what_follows() {
+        let manifest = parse(
+            r#"
+            [package]
+            name = "demo"
+
+            [[bin]]
+            name = "demo"
+            path = "src/main.rs"
+
+            [dependencies]
+            moonln-core = { path = "../core" }
+            "#,
+        )
+        .expect("valid");
+        assert_eq!(manifest.package_name.as_deref(), Some("demo"));
+        assert_eq!(manifest.dependencies.len(), 1);
+        assert_eq!(manifest.dependencies[0].name, "moonln-core");
     }
 
     #[test]

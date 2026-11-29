@@ -166,7 +166,7 @@ correctly, and can be driven from Rust, C and the CLI.
 | 2.4 | Partly done. A stack interpreter with traps and a step budget runs v0; safepoints and superinstructions belong to the register machine that replaces it |
 | 2.5 | Not started. `moonln-core` is usable directly, but there is no engine trait or builder API |
 | 2.6 | Partly done. Nine functions, all wrapped in `catch_unwind`, all documented with their error codes and thread-safety class |
-| 2.7 | Not started |
+| 2.7 | Done for `run`, `verify` and `inspect`, with stable exit codes and process-level tests. No `bench` subcommand: the harness is `benches/harness`, and a second measurement path would be a second answer |
 | 2.8 | Not started |
 | 2.9 | Partly done. The symbol-surface test runs in `archcheck` and the C conformance program covers every code the slice can reach; the corpus does not exist |
 | 2.10 | Not started (ADR-0005 reserved) |

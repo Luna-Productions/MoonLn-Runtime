@@ -75,6 +75,25 @@ now a vector system with light, dark and monochrome variants, and the
 inconsistencies found in the previous artwork are recorded in
 [docs/05-brand/identity.md](docs/05-brand/identity.md).
 
+## The `moonln` command
+
+`cargo run -p moonln-cli -- <command>` (or `target/release/moonln` after a build):
+
+```bash
+moonln run module.moir             # verify, execute, print the i64 result
+moonln run module.moir --budget 50 # same, with an explicit step budget
+moonln verify module.moir          # decode and verify without executing
+moonln inspect module.moir         # instruction listing with byte offsets
+```
+
+Exit codes are part of the interface: `0` success, `1` the module was rejected,
+trapped or ran out of budget, `2` the command line was wrong, `3` the file could
+not be read. A diagnostic goes to stderr and names the status and the IR offset:
+
+```text
+error: module.moir: moonln_e_verify: add needs two operands but the stack holds 0 (ir offset 12)
+```
+
 ## Build and test
 
 Requires a C compiler and `rustup` (the toolchain is pinned by

@@ -30,6 +30,14 @@ name = "moonln-abi-types"
 version = "0.1.0"
 
 [[package]]
+name = "moonln-cli"
+version = "0.1.0"
+dependencies = [
+ "moonln-abi-types",
+ "moonln-core",
+]
+
+[[package]]
 name = "moonln-core"
 version = "0.1.0"
 dependencies = [

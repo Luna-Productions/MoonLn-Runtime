@@ -42,7 +42,7 @@ pub fn verify(program: &Program) -> Result<(), Error> {
                         offset,
                         format!(
                             "{} needs two operands but the stack holds {depth}",
-                            op_name(instr.op)
+                            instr.op.mnemonic()
                         ),
                     ));
                 }
@@ -91,19 +91,6 @@ pub fn verify(program: &Program) -> Result<(), Error> {
             "program does not end with ret",
         )),
         None => Err(Error::verify(0, "program has no instructions")),
-    }
-}
-
-fn op_name(op: Op) -> &'static str {
-    match op {
-        Op::Const(_) => "const",
-        Op::Add => "add",
-        Op::Sub => "sub",
-        Op::Mul => "mul",
-        Op::Div => "div",
-        Op::Dup => "dup",
-        Op::Drop => "drop",
-        Op::Ret => "ret",
     }
 }
 
