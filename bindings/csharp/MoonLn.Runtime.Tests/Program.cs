@@ -24,7 +24,11 @@ namespace MoonLn.Tests
 
         private static int Main(string[] args)
         {
-            string repositoryRoot = args.Length > 0 ? args[0] : FindRepositoryRoot();
+            // An explicit root is honoured only when it looks like one, so a stray
+            // flag from a build script falls back to discovery instead of failing.
+            string repositoryRoot = args.Length > 0 && Directory.Exists(args[0])
+                ? args[0]
+                : FindRepositoryRoot();
             string headerPath = Path.Combine(repositoryRoot, "ffi", "include", "moonln.h");
             string versionHeaderPath = Path.Combine(repositoryRoot, "ffi", "include", "moonln_version.h");
 

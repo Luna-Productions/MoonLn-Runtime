@@ -69,15 +69,17 @@ Requires a C compiler and `rustup` (the toolchain is pinned by
 `rust-toolchain.toml`); the .NET SDK is only needed for `bindings/csharp`.
 
 ```bash
-cargo test --workspace                     # Rust crates
-cargo run -p doccheck                      # documentation integrity
-cargo build -p moonln-abi --release && \
-  cargo run -p archcheck -- --lib target/release/libmoonln_abi.a   # architecture rules
+sh scripts/check.sh
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) has the complete list, including the C, C++ and
-C# conformance programs. CI runs the same commands; nothing is checked only by
-hand.
+That one command runs formatting, lints, tests, the documentation and
+architecture checkers, and the C, C++ and (if a .NET SDK is present) C#
+conformance programs. It does not stop at the first failure, and it skips the
+.NET steps with a note when no SDK is installed.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) lists each command individually, and
+[AGENTS.md](AGENTS.md) explains where a change belongs and what will fail the
+build.
 
 ## Architecture at a glance
 

@@ -38,33 +38,33 @@ dismissed too quickly. Reviewing the ADRs is the work.
 
 ## Local checks
 
-Run these before every commit; CI runs the same commands. All of them must exit 0.
+One command runs everything, in the same order as CI:
 
 ```bash
-# Formatting, lints, tests (workspace-wide)
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-
-# Documentation: links, anchors, tables, fences, ids, reachability, ADR index
-cargo run --quiet -p doccheck
-
-# Architecture: layers, cycles, .NET optionality, unsafe policy, symbols
-cargo build -p moonln-abi --release
-cargo run --quiet -p archcheck -- --lib target/release/libmoonln_abi.a
-
-# C ABI: the header compiles as C11 and C++17, and a C program can call it
-cc  -std=c11   -Wall -Wextra -Wpedantic -Werror -fsyntax-only \
-    -I ffi/include ffi/tests/abi_smoke.c
-c++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -fsyntax-only \
-    -I ffi/include ffi/tests/abi_smoke.c
-cc  -std=c11 -I ffi/include ffi/tests/abi_call.c \
-    target/release/libmoonln_abi.a -lpthread -ldl -lm -o /tmp/abi_call \
-    && /tmp/abi_call
+sh scripts/check.sh
 ```
 
-The .NET binding has its own two commands, and they are only needed when you
-touch `bindings/csharp`:
+It does not stop at the first failure, and it skips the .NET steps with a note
+when no SDK is installed — a Rust-only checkout is a supported state. All checks
+must pass before a commit.
+
+What it runs, if you want to run a single one:
+
+```bash
+cargo fmt --all -- --check                     # formatting
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace                         # Rust crates
+cargo run --quiet -p doccheck                  # documentation integrity
+cargo build -p moonln-abi --release
+cargo run --quiet -p archcheck -- --lib target/release/libmoonln_abi.a
+cc  -std=c11   -Wall -Wextra -Wpedantic -Werror -fsyntax-only \
+    -I ffi/include ffi/tests/abi_smoke.c        # header is valid C11
+c++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -fsyntax-only \
+    -I ffi/include ffi/tests/abi_smoke.c        # and valid C++17
+```
+
+The .NET binding has its own two commands, needed only when you touch
+`bindings/csharp`:
 
 ```bash
 dotnet build bindings/csharp/MoonLn.Runtime/MoonLn.Runtime.csproj -c Release

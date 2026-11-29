@@ -34,24 +34,31 @@ built is [implementation status](../00-audit/implementation-status.md).
 
 ```
 MoonLn-Runtime/
-├── Cargo.toml                     # workspace: members, shared lints, profile settings
-├── rust-toolchain.toml            # pinned toolchain (added in Phase 1)
-├── rustfmt.toml
-├── clippy.toml
-├── deny.toml                      # cargo-deny: licences, advisories, bans
-├── LICENSE                        # Apache-2.0 (existing)
-├── README.md
-├── CONTRIBUTING.md                # review process, local checks (exists)
-├── SECURITY.md                    # reporting, scope, security model (exists)
+├── Cargo.toml                     # exists: workspace, shared lints, profile settings
+├── rust-toolchain.toml            # exists: pinned toolchain
+├── rustfmt.toml                   # exists
+├── clippy.toml                    # exists
+├── deny.toml                      # exists: cargo-deny licences, advisories, bans
+├── .editorconfig                  # exists: line endings and indentation per language
+├── .gitignore                     # exists
+├── LICENSE                        # Apache-2.0
+├── README.md                      # exists
+├── CONTRIBUTING.md                # exists: review process, local checks
+├── SECURITY.md                    # exists: reporting, scope, security model
+├── AGENTS.md                      # exists: how to work in this repository
 ├── docs/
-│   ├── README.md                  # index + deliverable traceability
-│   ├── 00-audit/
-│   ├── 01-architecture/
-│   ├── 02-interop/                # interop, error model, Luna Script, derivatives
-│   ├── 03-decisions/              # ADRs, immutable once accepted
-│   └── 04-roadmap/
+│   ├── README.md                  # exists: index and reading order
+│   ├── glossary.md                # exists: terms, with the document that owns each
+│   ├── 00-audit/                  # exists
+│   ├── 01-architecture/           # exists
+│   ├── 02-interop/                # exists
+│   ├── 03-decisions/              # exists: ADRs, immutable once accepted
+│   ├── 04-roadmap/                # exists
+│   ├── 05-brand/                  # exists
+│   └── 06-spikes/                 # exists: one report per experiment
 ├── crates/
 │   ├── moonln-abi-types/          # exists (L0): POD layout, error codes, versions
+│   ├── moonln-abi/                # exists (L5): C facade, two functions implemented
 │   ├── moonln-core/               # L1  values, heap, GC, handles, context
 │   ├── moonln-code/               # L2  MoIR, encoding, verifier
 │   ├── moonln-loader/             # L2  containers, linking
@@ -60,15 +67,17 @@ MoonLn-Runtime/
 │   ├── moonln-jit/                # L3  deferred (Phase 7, feature-gated)
 │   ├── moonln-services/           # L4  capabilities, schedulers, tracing sinks
 │   ├── moonln-host/               # L5  Rust embedding API (composition root)
-│   ├── moonln-abi/                # exists (L5): C facade, two functions implemented
 │   ├── moonln-debug/              # L5  inspection protocol
 │   ├── moonln-cli/                # L5  run / verify / inspect / bench
 │   └── moonln-netmoon/            # L5  optional .NET bridge (Phase 6)
 ├── ffi/
-│   ├── include/moonln.h           # canonical C header (Tier 1)
-│   ├── include/moonln_version.h
-│   └── tests/                     # abi_smoke.c: layout contract (compile only)
-│                                  # abi_call.c / abi_call_cpp.cpp: link and call
+│   ├── include/moonln.h           # exists: canonical C header (Tier 1)
+│   ├── include/moonln_version.h   # exists
+│   └── tests/                     # exists: the ABI contract and conformance programs
+│       ├── README.md              # what each program is and how it is invoked
+│       ├── abi_smoke.c            # layout contract, compile only
+│       ├── abi_call.c             # links the real library, 46 checks
+│       └── abi_call_cpp.cpp       # same, through the header from C++, 10 checks
 ├── bindings/
 │   └── csharp/                    # exists: thin P/Invoke over the C ABI
 │       ├── MoonLn.Runtime/        # Load, version check, status names, errors
@@ -77,26 +86,31 @@ MoonLn-Runtime/
 ├── tools/
 │   ├── doccheck/                  # exists: documentation integrity check (Rust)
 │   └── archcheck/                 # exists: architecture rules and ABI surface (Rust)
-├── tests/
-│   ├── conformance/               # language + IR conformance runner
+├── scripts/
+│   └── check.sh                   # exists: every local check, in the CI order
+├── spikes/                        # exists: experiments, excluded from the workspace
+│   ├── s1-value-repr/ … s5-startup-abi/   # one crate and run.sh per spike
+│   └── results/                   # committed raw output, one file per spike
+├── tests/                         # planned: cross-cutting suites that need a runtime
+│   ├── conformance/               # language and IR conformance runner
 │   ├── differential/              # interpreter vs AOT equivalence
-│   ├── gc-stress/
-│   ├── abi/                       # symbol surface, layout, version negotiation
-│   └── architecture/              # dependency-direction and purity tests
-├── benches/
-│   ├── corpus/                    # .moonpkg fixtures with known outputs
+│   └── gc-stress/                 # allocation and pause stress
+├── benches/                       # planned: roadmap 1.11
+│   ├── corpus/                    # fixtures with known outputs
 │   └── harness/                   # startup, call, GC, dispatch benchmarks
-├── examples/
+├── examples/                      # planned: tiny host programs, not products
 │   ├── embed-rust/
-│   ├── embed-c/
-│   └── embed-csharp/
+│   ├── embed-c/                   # today `ffi/tests/abi_call.c` serves this role
+│   └── embed-csharp/              # today `bindings/csharp/MoonLn.Runtime.Tests` does
 └── .github/workflows/
-    ├── ci.yml                     # fmt, clippy, tests, docs, architecture, C/C++, no-.NET, deny
-    ├── ci.yml                     # fmt, clippy, test, doc, architecture tests
-    ├── no-dotnet.yml              # proves the .NET-free path
-    ├── fuzz.yml                   # nightly fuzz targets
-    └── release.yml                # versioned artifacts + changelog gate
+    ├── ci.yml                     # exists: ten jobs, see CONTRIBUTING §Local checks
+    ├── fuzz.yml                   # planned: nightly fuzz targets
+    └── release.yml                # planned: versioned artifacts, changelog gate
 ```
+
+`tests/abi/` does not exist on purpose: the ABI contract tests live in
+`ffi/tests/`, next to the header they validate, so a change to the header and its
+contract test are one diff.
 
 ### 2.1 Tooling language
 
