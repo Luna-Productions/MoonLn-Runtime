@@ -105,3 +105,19 @@ off. Until then, code may be written against it, but the decision is not final.
 | Interpreter-only | Fails PlayGame and Luna Script Core performance goals. |
 | Transpile to C/Rust | Toolchain dependency, poor debug info, hostile to precise GC. |
 | Embed an existing VM | Cedes semantics and native integration (`C-05`); not a MoonLn runtime. |
+
+## Phase 1 validation
+
+Status unchanged: **Proposed**. Phase 1 produced the measurements this decision
+asked for, and they support the interpreter-first order without closing the
+decision.
+
+| Claim in this ADR | Measurement | Verdict |
+| --- | --- | --- |
+| The interpreter is a correct baseline but far slower than native | [S2](../06-spikes/S2-interpreter-throughput.md): 29–42× slower than `cc -O2` on three arithmetic kernels | Supported |
+| Dispatch strategy is worth choosing deliberately | [S2](../06-spikes/S2-interpreter-throughput.md): `match` is 1.8–2.5× faster than a function-pointer table | Supported, and it changes the implementation |
+| AOT is the throughput path, not a first release requirement | [S3](../06-spikes/S3-cranelift.md): Cranelift compiles in under 300 µs, code 2× off C on a vectorizable loop | Supported, with the caveat that a larger function must be measured before ADR-0008 |
+
+What is still missing before acceptance: a representative workload (calls,
+objects, allocation) rather than pure arithmetic, and the project owner's
+approval.

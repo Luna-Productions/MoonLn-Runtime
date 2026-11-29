@@ -1,0 +1,17 @@
+[package]
+name = "s5-startup-abi"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "startup_rust"
+path = "src/startup_rust.rs"
+
+[[bin]]
+name = "s5"
+path = "src/main.rs"
+
+[dependencies]

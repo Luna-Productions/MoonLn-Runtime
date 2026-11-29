@@ -95,7 +95,10 @@ fn read_docs(root: &Path) -> std::io::Result<HashMap<PathBuf, String>> {
     while let Some(dir) = stack.pop() {
         for entry in fs::read_dir(&dir)? {
             let path = entry?.path();
-            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+            let name = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or_default();
             if path.is_dir() {
                 if !SKIP_DIRS.contains(&name) {
                     stack.push(path);
@@ -126,7 +129,9 @@ fn links(source: &Path, text: &str) -> Vec<Link> {
             };
             let raw = line[start..start + close].trim();
             i = start + close;
-            if raw.starts_with("http://") || raw.starts_with("https://") || raw.starts_with("mailto:")
+            if raw.starts_with("http://")
+                || raw.starts_with("https://")
+                || raw.starts_with("mailto:")
             {
                 continue;
             }
@@ -197,16 +202,25 @@ fn check_links(root: &Path, docs: &HashMap<PathBuf, String>) -> Vec<String> {
     for (path, text) in docs {
         for link in links(path, text) {
             if !link.target.exists() {
-                findings.push(format!("{}: missing file {}", display(root, path), link.raw));
+                findings.push(format!(
+                    "{}: missing file {}",
+                    display(root, path),
+                    link.raw
+                ));
                 continue;
             }
-            if link.anchor.is_empty() || link.target.extension().and_then(|e| e.to_str()) != Some("md")
+            if link.anchor.is_empty()
+                || link.target.extension().and_then(|e| e.to_str()) != Some("md")
             {
                 continue;
             }
             match docs.get(&link.target) {
                 Some(target_text) if !anchors(target_text).contains(&link.anchor) => {
-                    findings.push(format!("{}: missing anchor {}", display(root, path), link.raw));
+                    findings.push(format!(
+                        "{}: missing anchor {}",
+                        display(root, path),
+                        link.raw
+                    ));
                 }
                 None => {}
                 _ => {}
@@ -255,7 +269,13 @@ fn check_tables(root: &Path, docs: &HashMap<PathBuf, String>) -> Vec<String> {
 
 fn check_fences(root: &Path, docs: &HashMap<PathBuf, String>) -> Vec<String> {
     docs.iter()
-        .filter(|(_, text)| text.lines().filter(|l| l.trim_start().starts_with("```")).count() % 2 != 0)
+        .filter(|(_, text)| {
+            text.lines()
+                .filter(|l| l.trim_start().starts_with("```"))
+                .count()
+                % 2
+                != 0
+        })
         .map(|(path, _)| format!("{}: unbalanced code fences", display(root, path)))
         .collect()
 }
@@ -263,7 +283,9 @@ fn check_fences(root: &Path, docs: &HashMap<PathBuf, String>) -> Vec<String> {
 fn check_ids(root: &Path, docs: &HashMap<PathBuf, String>) -> Vec<String> {
     let register = root.join(REQUIREMENTS_DOC);
     let Ok(register_text) = fs::read_to_string(&register) else {
-        return vec![format!("{REQUIREMENTS_DOC}: not found, cannot verify requirement ids")];
+        return vec![format!(
+            "{REQUIREMENTS_DOC}: not found, cannot verify requirement ids"
+        )];
     };
     let defined = identifiers(&register_text);
 
@@ -271,7 +293,10 @@ fn check_ids(root: &Path, docs: &HashMap<PathBuf, String>) -> Vec<String> {
     for (path, text) in docs {
         for id in identifiers(&prose(text)) {
             if !defined.contains(&id) {
-                findings.push(format!("{}: undefined requirement id {id}", display(root, path)));
+                findings.push(format!(
+                    "{}: undefined requirement id {id}",
+                    display(root, path)
+                ));
             }
         }
     }
@@ -365,7 +390,10 @@ fn check_adr_index(root: &Path, docs: &HashMap<PathBuf, String>) -> Vec<String> 
 }
 
 fn display(root: &Path, path: &Path) -> String {
-    path.strip_prefix(root).unwrap_or(path).display().to_string()
+    path.strip_prefix(root)
+        .unwrap_or(path)
+        .display()
+        .to_string()
 }
 
 #[cfg(test)]

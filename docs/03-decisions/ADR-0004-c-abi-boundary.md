@@ -114,3 +114,25 @@ to express everything a Rust host can do; anything it cannot is a gap to fix.
 * Whether the .NET binding should target `netstandard2.0` for reach or a modern
   TFM for `NativeAOT` friendliness. `[OPEN]` — belongs to .NetMoon, recorded here
   because it constrains the ABI's C# surface.
+
+## Phase 1 validation
+
+Status unchanged: **Proposed**, but part of the contract is now implemented and
+executed, which is a stronger position than a design that has only been read.
+
+| Rule | How it is enforced today |
+| --- | --- |
+| The header is the contract, and it compiles as C11 and C++17 | `ffi/tests/abi_smoke.c` compiles with `-Werror` in CI |
+| The library exports exactly what the header declares | `tools/archcheck --lib` compares `nm` output with the header's declarations |
+| Layout is fixed and checked | `crates/moonln-abi-types` asserts every offset; the C test asserts the same values at compile time |
+| A panic never crosses the boundary | Both entry points are wrapped in `catch_unwind`; the path is untested because neither can currently panic |
+| Status codes are append-only | `Status::ALL` and the C enum are compared by the conformance program, code by code |
+
+One correction came out of implementing the contract: `moonln_abi_version` cannot
+return `MOONLN_E_ABI_MISMATCH`, because the host never transmits its own version.
+The header now states that the host performs the major-version comparison, and
+that `MOONLN_E_ABI_MISMATCH` belongs to operations that take a negotiated version.
+The code value is unchanged, so this is a documentation fix, not an ABI change.
+
+What is still missing: implementation of the context, module and capability
+surface, and owner approval of the boundary rules themselves.

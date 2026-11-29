@@ -1,0 +1,136 @@
+name: ci
+
+# Every job here fails the workflow when it fails. There is no `|| true` and no
+# "informational" step: a check that cannot fail is a check that does not exist.
+
+# Quoted so YAML 1.1 parsers (which read bare `on` as boolean true) do not
+# misinterpret the trigger key.
+"on":
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  toolchain:
+    name: toolchain is pinned and reproducible
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show the toolchain the repository pins
+        run: |
+          rustup show
+          rustc -vV
+          # rust-toolchain.toml must select the compiler, not the runner default.
+          pinned=$(grep -E '^channel' rust-toolchain.toml | cut -d'"' -f2)
+          active=$(rustc -vV | grep -E '^release:' | cut -d' ' -f2)
+          echo "pinned=$pinned active=$active"
+          test "$pinned" = "$active" || {
+            echo "::error::rustc is $active but rust-toolchain.toml pins $pinned"
+            exit 1
+          }
+
+  fmt:
+    name: rustfmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo fmt --all -- --check
+
+  clippy:
+    name: clippy (-D warnings)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  test:
+    name: unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --workspace
+
+  documentation:
+    name: documentation integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests for the checker
+        run: cargo test --quiet -p doccheck
+      - name: Links, anchors, tables, fences, ids, reachability
+        run: cargo run --quiet -p doccheck
+
+  architecture:
+    name: architecture rules and ABI surface
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the C ABI library
+        run: cargo build -p moonln-abi --release
+      - name: Unit tests for the checker
+        run: cargo test --quiet -p archcheck
+      - name: Layers, cycles, unsafe policy, header/library symbols
+        run: cargo run --quiet -p archcheck -- --lib target/release/libmoonln_abi.a
+
+  c-abi:
+    name: C and C++ ABI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build -p moonln-abi --release
+      - name: Header compiles as C11
+        run: >
+          cc -std=c11 -Wall -Wextra -Wpedantic -Werror -fsyntax-only
+          -I ffi/include ffi/tests/abi_smoke.c
+      - name: Header compiles as C++17
+        run: >
+          c++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -fsyntax-only
+          -I ffi/include ffi/tests/abi_smoke.c
+      - name: C program links and calls the runtime
+        run: |
+          cc -std=c11 -Wall -Wextra -Wpedantic -Werror -I ffi/include \
+             ffi/tests/abi_call.c target/release/libmoonln_abi.a \
+             -lpthread -ldl -lm -o /tmp/abi_call
+          /tmp/abi_call
+      - name: C++ program links and calls the runtime
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -I ffi/include \
+              ffi/tests/abi_call_cpp.cpp target/release/libmoonln_abi.a \
+              -lpthread -ldl -lm -o /tmp/abi_call_cpp
+          /tmp/abi_call_cpp
+
+  no-dotnet:
+    name: build without .NET
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove .NET from PATH
+        run: |
+          echo "dotnet before: $(command -v dotnet || echo absent)"
+          filtered=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vi dotnet | paste -sd:)
+          echo "PATH=$filtered" >> "$GITHUB_ENV"
+          echo "dotnet after: $(command -v dotnet || echo absent)"
+      - name: No manifest mentions .NET
+        run: |
+          if grep -rIn --include='Cargo.toml' -Ei 'dotnet|netstandard|microsoft\.net' .; then
+            echo "::error::a manifest references .NET; D-01 forbids a mandatory .NET dependency"
+            exit 1
+          fi
+      - name: Build and test with no .NET on the machine's PATH
+        run: |
+          cargo build --workspace --all-targets
+          cargo test --workspace
+
+  dependencies:
+    name: dependency and licence policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check

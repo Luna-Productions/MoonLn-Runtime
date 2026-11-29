@@ -37,24 +37,35 @@ dismissed too quickly. Reviewing the ADRs is the work.
 
 ## Local checks
 
-Run these before every commit; CI runs the same commands.
+Run these before every commit; CI runs the same commands. All of them must exit 0.
 
 ```bash
+# Formatting, lints, tests (workspace-wide)
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+
 # Documentation: links, anchors, tables, fences, ids, reachability, ADR index
-cargo run --quiet --manifest-path tools/doccheck/Cargo.toml
+cargo run --quiet -p doccheck
 
-# Unit tests for the checker itself
-cargo test --quiet --manifest-path tools/doccheck/Cargo.toml
+# Architecture: layers, cycles, .NET optionality, unsafe policy, symbols
+cargo build -p moonln-abi --release
+cargo run --quiet -p archcheck -- --lib target/release/libmoonln_abi.a
 
-# C ABI header: must compile as C11 and as C++17, warnings are errors
+# C ABI: the header compiles as C11 and C++17, and a C program can call it
 cc  -std=c11   -Wall -Wextra -Wpedantic -Werror -fsyntax-only \
     -I ffi/include ffi/tests/abi_smoke.c
 c++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -fsyntax-only \
     -I ffi/include ffi/tests/abi_smoke.c
+cc  -std=c11 -I ffi/include ffi/tests/abi_call.c \
+    target/release/libmoonln_abi.a -lpthread -ldl -lm -o /tmp/abi_call \
+    && /tmp/abi_call
 ```
 
-All of them must exit 0. The checker is a standard-library-only Rust crate, so
-it needs a stable Rust toolchain and nothing else.
+The Rust toolchain is pinned by `rust-toolchain.toml`; `rustup` installs it on
+first use. Every crate is standard-library only, so no other dependency is
+needed. Spikes under `spikes/` are excluded from the workspace and are not part
+of these checks: they are experiments, not components.
 
 ## Documentation conventions
 

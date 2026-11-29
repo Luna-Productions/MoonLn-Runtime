@@ -5,7 +5,9 @@
  * only when the Tier-1 contract changes (see docs/01-architecture/
  * architecture-specification.md §11 and ADR-0004).
  *
- * Status: proposal for review. No implementation exists yet.
+ * Status: proposal for review. Implemented by crates/moonln-abi-types (the Rust
+ * side) and crates/moonln-abi (the exported function); the two must agree, which
+ * ffi/tests/abi_call.c checks at run time.
  */
 
 #ifndef MOONLN_VERSION_H

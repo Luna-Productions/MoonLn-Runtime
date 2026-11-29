@@ -137,3 +137,19 @@ attached.
 * **Hot reload** (`O-09`) depends on stable object identity, which this ADR
   provides in v0.1 and which a future moving collector must preserve through the
   handle table.
+
+## Phase 1 validation
+
+Status unchanged: **Proposed**. The two spikes that this ADR depends on have run;
+both narrow the decision without closing it.
+
+| Claim in this ADR | Measurement | Verdict |
+| --- | --- | --- |
+| A 64-bit NaN-boxed value is the right representation | [S1](../06-spikes/S1-value-representation.md): 8 bytes versus 16, same decode cost, and a 13× slower bulk copy for the 16-byte form | Supported for values; object headers are a separate question |
+| A non-moving collector is the right first choice | [S4](../06-spikes/S4-garbage-collection.md): pauses within 15% of compaction, allocation 18% slower, no object motion | Supported for v0.1 |
+| Moving collection would invalidate handles and pointers | [S4](../06-spikes/S4-garbage-collection.md): compaction rewrites every surviving link and every root | Supported |
+
+Two conditions entered the ADR as a result: the NaN encoder must canonicalize
+NaN patterns, and the collector must be able to return spans to the operating
+system. What is still missing: a workload with short-lived objects, and owner
+approval.

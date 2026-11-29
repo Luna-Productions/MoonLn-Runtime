@@ -1,0 +1,31 @@
+# S4 collector shape: non-moving mark-sweep vs moving compaction
+
+## Environment
+Linux 6.8.0-1055-gke x86_64
+cpu: AMD EPYC 9B14
+cores: 4
+rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+build: cargo --release (opt-level=3, lto=false, codegen-units=16)
+note: 8 rounds, 50% garbage per round, single-threaded, no concurrent marking
+
+## Raw output
+S4 workload trees=128 nodes_per_tree=1000 rounds=8
+S4 node_bytes=32 garbage_fraction=0.5
+S4 marksweep round=0 live=64000 capacity_slots=128000 pause_us=545.7
+S4 marksweep round=1 live=64000 capacity_slots=192000 pause_us=549.2
+S4 marksweep round=2 live=64000 capacity_slots=192000 pause_us=551.9
+S4 marksweep round=3 live=64000 capacity_slots=192000 pause_us=555.4
+S4 marksweep round=4 live=64000 capacity_slots=192000 pause_us=538.0
+S4 marksweep round=5 live=64000 capacity_slots=192000 pause_us=538.7
+S4 marksweep round=6 live=64000 capacity_slots=192000 pause_us=538.3
+S4 marksweep round=7 live=64000 capacity_slots=192000 pause_us=537.8
+S4 marksweep alloc_ns_per_obj=6.0 pause_median_us=545.7 pause_max_us=555.4 capacity_bytes=6144000
+S4 compact round=0 live=64000 capacity_slots=64000 pause_us=897.6
+S4 compact round=1 live=64000 capacity_slots=64000 pause_us=835.5
+S4 compact round=2 live=64000 capacity_slots=64000 pause_us=457.5
+S4 compact round=3 live=64000 capacity_slots=64000 pause_us=469.9
+S4 compact round=4 live=64000 capacity_slots=64000 pause_us=461.6
+S4 compact round=5 live=64000 capacity_slots=64000 pause_us=452.7
+S4 compact round=6 live=64000 capacity_slots=64000 pause_us=448.4
+S4 compact round=7 live=64000 capacity_slots=64000 pause_us=451.1
+S4 compact alloc_ns_per_obj=4.9 pause_median_us=461.6 pause_max_us=897.6 capacity_bytes=8192000

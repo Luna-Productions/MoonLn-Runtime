@@ -1,0 +1,10 @@
+[package]
+name = "s1-value-repr"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Disposable experiment, not a runtime component (roadmap 1.5).
+[workspace]
+
+[dependencies]

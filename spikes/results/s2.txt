@@ -1,0 +1,23 @@
+# S2 register-interpreter dispatch throughput
+
+## Environment
+Linux 6.8.0-1055-gke x86_64
+cpu: AMD EPYC 9B14
+cores: 4
+rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+cc: cc (Debian 14.2.0-19) 14.2.0
+build: rust cargo --release (opt-level=3); C cc -O2
+note: 5 repetitions, median and min reported
+
+## Interpreter (Rust)
+S2 sum match median_ms=184.510 min_ms=172.718
+S2 sum table median_ms=339.293 min_ms=338.320
+S2 fib match median_ms=38.910 min_ms=38.350
+S2 fib table median_ms=67.411 min_ms=67.047
+S2 nested match median_ms=94.809 min_ms=94.366
+S2 nested table median_ms=178.220 min_ms=177.701
+
+## Native baseline (C, -O2)
+S2C sum median_ms=5.898 min_ms=5.871
+S2C fib median_ms=0.921 min_ms=0.914
+S2C nested median_ms=2.655 min_ms=2.636

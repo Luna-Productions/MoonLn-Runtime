@@ -1,0 +1,15 @@
+[package]
+name = "s3-cranelift"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+cranelift = "0.118"
+cranelift-codegen = "0.118"
+cranelift-frontend = "0.118"
+cranelift-jit = "0.118"
+cranelift-module = "0.118"
+cranelift-native = "0.118"

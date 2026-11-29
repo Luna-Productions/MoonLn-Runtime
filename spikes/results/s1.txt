@@ -1,0 +1,26 @@
+# S1 value representation
+
+## Environment
+Linux 6.8.0-1055-gke x86_64
+cpu: AMD EPYC 9B14
+cores: 4
+rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+build: cargo --release (opt-level=3, lto=false, codegen-units=16)
+note: single machine, 7 repetitions, median and min reported
+
+## Raw output
+S1 repr_size nanbox=8 bytes
+S1 repr_size tagged16=16 bytes
+S1 repr_size taggedptr=8 bytes
+S1 array_bytes n=4000000 nanbox=32000000
+S1 array_bytes n=4000000 tagged16=64000000
+S1 array_bytes n=4000000 taggedptr=32000000
+S1 bench copy min_ns_per_op=0.6191 median_ns_per_op=0.6416
+S1 bench copy min_ns_per_op=8.1313 median_ns_per_op=8.2641
+S1 bench copy min_ns_per_op=0.6217 median_ns_per_op=0.6261
+S1 bench sum min_ns_per_op=0.4018 median_ns_per_op=0.4095
+S1 bench sum min_ns_per_op=0.4782 median_ns_per_op=0.4869
+S1 bench sum min_ns_per_op=0.4052 median_ns_per_op=0.4109
+S1 bench ffi min_ns_per_op=1.4781 median_ns_per_op=1.4867
+S1 bench ffi min_ns_per_op=1.4888 median_ns_per_op=1.4976
+S1 bench ffi min_ns_per_op=1.4783 median_ns_per_op=1.4798

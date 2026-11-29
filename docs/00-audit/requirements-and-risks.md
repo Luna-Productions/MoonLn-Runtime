@@ -98,6 +98,21 @@ Each open decision has a decision criterion and a phase in which it must close.
 | `O-14` | May a dialect add syntax, or only restrict and annotate the base language? | Determines the compiler plugin API surface and how much tooling must support. | Phase 6 gate | Luna Script lead |
 | `O-15` | Do traps carry a guest stack trace through the ABI, or does the host symbolise from `ir_offset` and debug info? | A trace is far easier to read; copying frames on the failure path costs time and memory exactly when the process is already failing. | Phase 3 gate | Runtime lead |
 
+### 4.1 Evidence collected in Phase 1
+
+None of these decisions is closed. Closing one requires the project owner; the
+architecture keeps them open until then. What Phase 1 changed is that three of
+them now have measurements behind them, and two are known to be untouched.
+
+| ID | Evidence | What is still missing |
+| --- | --- | --- |
+| `O-01` | [S2](../06-spikes/S2-interpreter-throughput.md): the interpreter is 29–42× slower than optimized C; `match` dispatch is 1.8–2.5× faster than a function-pointer table. [S3](../06-spikes/S3-cranelift.md): Cranelift compiles a function in under 300 µs and generates code 2× off C on a vectorizable loop. | A representative workload rather than arithmetic kernels, and owner approval of ADR-0002. |
+| `O-03` | [S1](../06-spikes/S1-value-representation.md): NaN-boxing and tagged pointers are indistinguishable in decode and copy; the 16-byte form doubles memory and was 13× slower in a bulk copy loop. | A pointer-width check on ARM64 and macOS, and owner approval of ADR-0003. |
+| `O-04` | [S4](../06-spikes/S4-garbage-collection.md): mark-sweep allocates 18% slower but pauses within 15% and never moves objects; compaction's worst pause was 62% higher. | A workload with short-lived objects, an incremental marking design, and owner approval of ADR-0003. |
+| `O-06` | Nothing. No WebAssembly spike was run. | A product decision from the project owner. |
+| `O-11` | Only x86-64 Linux has been built; CI runs `ubuntu-latest` only. | Cross-target CI, and a decision on whether wasm32 is tier 1. |
+| `O-02` | Nothing. The other Moon repositories are not reachable from this environment. | Inspection of Moon Tool, Moon PlayGame, MoonApp and .NetMoon. |
+
 ## 5. Assumptions to validate
 
 | ID | Assumption | If false |

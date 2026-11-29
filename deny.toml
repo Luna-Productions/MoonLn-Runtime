@@ -1,0 +1,42 @@
+# Dependency and supply-chain policy (roadmap 1.1, risk R-12).
+#
+# The runtime is long-lived infrastructure that will execute untrusted code, so
+# the default answer to "can we add a dependency?" is no. This file is the
+# machine-checked part of that answer; the human part is in CONTRIBUTING.md.
+#
+# Run with: cargo deny check
+
+[graph]
+all-features = true
+
+[advisories]
+# A yanked crate is not automatically vulnerable, but it is also not supported.
+# Warn rather than deny so a yanked transitive crate does not block unrelated work.
+yanked = "warn"
+
+[licenses]
+# Permissive licences only. Anything copyleft, or with an unclear licence, needs a
+# recorded decision before it enters the dependency graph.
+allow = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "MIT",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Unicode-3.0",
+  "Zlib",
+]
+confidence-threshold = 0.9
+
+[bans]
+# Two versions of the same crate means two copies of the code and two sets of
+# advisories; tolerate it only when the graph forces it.
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+# Every crate must come from crates.io or this workspace. A git dependency can be
+# rewritten by its author at any time and cannot be audited by version.
+unknown-registry = "deny"
+unknown-git = "deny"

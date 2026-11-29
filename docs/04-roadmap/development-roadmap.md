@@ -59,7 +59,7 @@
 | C ABI contract: types, status codes, version negotiation | [`ffi/include/moonln.h`](../../ffi/include/moonln.h), layout test in [`ffi/tests/abi_smoke.c`](../../ffi/tests/abi_smoke.c) |
 | Repository policies | [`SECURITY.md`](../../SECURITY.md), [`CONTRIBUTING.md`](../../CONTRIBUTING.md) |
 | Documentation integrity check | [tools/doccheck](../../tools/doccheck/) (Rust) |
-| CI for documentation and the C header | [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) |
+| CI for documentation and the C header | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) |
 
 **Exit criteria met:** the repository's actual state is recorded without
 invention; proposals are labelled as proposals; every brief deliverable has a
@@ -81,7 +81,7 @@ of building and testing Rust, C and (separately) C#.
 | --- | --- | --- |
 | 1.1 | `rust-toolchain.toml`, `rustfmt.toml`, `clippy.toml`, `deny.toml` | Fixes the toolchain gap (`R-10`) and pins the supply-chain policy |
 | 1.2 | Workspace `Cargo.toml` with `moonln-abi-types` only | Real POD types + layout tests; nothing else |
-| 1.3 | `tests/architecture/` dependency checks | Written before there is anything to violate |
+| 1.3 | `tests/architecture/` dependency checks | **Implemented as `tools/archcheck`**, not as a test directory: the checks must read manifests and run `nm` on the built library, which an integration test cannot do without becoming a build script. Same rules, executable the same way. Written before there was anything to violate. |
 | 1.4 | CI: fmt, clippy, test, doc, architecture tests, `no-dotnet` job | The .NET-free path is proven from the first commit. Documentation and header checks already run; the Rust jobs join them with the workspace |
 | 1.5 | Spike S1 — value representation | Produces `O-03` decision |
 | 1.6 | Spike S2 — register VM dispatch throughput | Produces `O-01` evidence |
@@ -106,6 +106,31 @@ of building and testing Rust, C and (separately) C#.
 ### Explicitly not in this phase
 
 Interpreter implementation, module format, any Luna Script work, any .NET code.
+
+### Status at the end of Phase 1
+
+| # | Deliverable | State |
+| --- | --- | --- |
+| 1.1 | Toolchain and policy files | Done. `rust-toolchain.toml` pins 1.100.1; CI asserts that the pinned compiler is the one in use |
+| 1.2 | Workspace with `moonln-abi-types` | Done, plus `moonln-abi` (deliverable 1.10) |
+| 1.3 | Architecture checks | Done as `tools/archcheck`: layers, cycles, external dependencies, .NET optionality, `unsafe` policy, header/library symbols |
+| 1.4 | CI | Written as `.github/workflows/ci.yml` with nine jobs, including the .NET-free build. Every step was run locally; the workflow has not yet been observed green on GitHub |
+| 1.5–1.9 | Spikes S1–S5 | Done, with raw output committed under `spikes/results/` and a report per spike |
+| 1.10 | `moonln_abi_version`, `moonln_status_name`, C program | Done. `ffi/tests/abi_call.c` runs 46 checks against the built library; the C++ variant runs 10 |
+| 1.11 | Benchmark harness skeleton | **Not done.** The spikes measure once, by hand. A repeatable harness with a recorded baseline is still missing and is the first item of Phase 2 |
+
+### Exit criteria, assessed
+
+| Criterion | State |
+| --- | --- |
+| ADR-0001…0004 reviewed, accepted or revised | **Open.** Phase 1 appended validation evidence to ADR-0002, ADR-0003 and ADR-0004; all remain Proposed |
+| `O-01`, `O-03`, `O-04`, `O-06`, `O-11` closed | **Open.** Three have measurements, two have nothing. Closing them is the project owner's decision, not the agent's |
+| CI green on the workspace and on the .NET-free job | Locally green; GitHub run not yet observed |
+| Spike reports with numbers and a recommendation | Done, five reports |
+| ABI header compiles from C with no warnings | Done, and the C and C++ programs link and call it |
+
+The phase is complete as engineering work and **incomplete as a gate**: the two
+decision rows need the project owner.
 
 ---
 

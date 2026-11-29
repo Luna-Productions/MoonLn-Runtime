@@ -28,6 +28,10 @@ narrative, not products.
 
 ## 2. Proposed layout
 
+Paths marked `exists` are present in the repository today; everything else is the
+target layout for the phase named in the tree. The authoritative list of what is
+built is [implementation status](../00-audit/implementation-status.md).
+
 ```
 MoonLn-Runtime/
 ├── Cargo.toml                     # workspace: members, shared lints, profile settings
@@ -47,7 +51,7 @@ MoonLn-Runtime/
 │   ├── 03-decisions/              # ADRs, immutable once accepted
 │   └── 04-roadmap/
 ├── crates/
-│   ├── moonln-abi-types/          # L0  POD layout, error codes, versions
+│   ├── moonln-abi-types/          # exists (L0): POD layout, error codes, versions
 │   ├── moonln-core/               # L1  values, heap, GC, handles, context
 │   ├── moonln-code/               # L2  MoIR, encoding, verifier
 │   ├── moonln-loader/             # L2  containers, linking
@@ -56,21 +60,22 @@ MoonLn-Runtime/
 │   ├── moonln-jit/                # L3  deferred (Phase 7, feature-gated)
 │   ├── moonln-services/           # L4  capabilities, schedulers, tracing sinks
 │   ├── moonln-host/               # L5  Rust embedding API (composition root)
-│   ├── moonln-abi/                # L5  C facade + moonln.h
+│   ├── moonln-abi/                # exists (L5): C facade, two functions implemented
 │   ├── moonln-debug/              # L5  inspection protocol
 │   ├── moonln-cli/                # L5  run / verify / inspect / bench
 │   └── moonln-netmoon/            # L5  optional .NET bridge (Phase 6)
 ├── ffi/
 │   ├── include/moonln.h           # canonical C header (Tier 1)
 │   ├── include/moonln_version.h
-│   └── tests/                     # C conformance programs, compiled with cc
-│                                  # (abi_smoke.c exists: layout contract test)
+│   └── tests/                     # abi_smoke.c: layout contract (compile only)
+│                                  # abi_call.c / abi_call_cpp.cpp: link and call
 ├── bindings/
 │   └── csharp/
 │       ├── MoonLn.Runtime/        # SafeHandle wrappers, marshalling, errors
 │       └── MoonLn.Runtime.Tests/
 ├── tools/
-│   └── doccheck/                  # Rust crate: documentation integrity check
+│   ├── doccheck/                  # exists: documentation integrity check (Rust)
+│   └── archcheck/                 # exists: architecture rules and ABI surface (Rust)
 ├── tests/
 │   ├── conformance/               # language + IR conformance runner
 │   ├── differential/              # interpreter vs AOT equivalence
@@ -85,7 +90,7 @@ MoonLn-Runtime/
 │   ├── embed-c/
 │   └── embed-csharp/
 └── .github/workflows/
-    ├── checks.yml                 # exists: docs integrity + C/C++ header compile
+    ├── ci.yml                     # fmt, clippy, tests, docs, architecture, C/C++, no-.NET, deny
     ├── ci.yml                     # fmt, clippy, test, doc, architecture tests
     ├── no-dotnet.yml              # proves the .NET-free path
     ├── fuzz.yml                   # nightly fuzz targets

@@ -1,0 +1,33 @@
+[package]
+name = "moonln-abi"
+description = "Tier-1 C ABI facade for the MoonLn runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+# cdylib for dynamic embedding, staticlib for C programs that link statically,
+# rlib so Rust-side conformance tests can call the same symbols.
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+# The lints are spelled out instead of inherited: cargo does not allow
+# `lints.workspace = true` together with an override, and this crate must
+# override exactly one lint.
+[lints.rust]
+# This is one of the two crates allowed to contain unsafe code (architecture
+# spec §12): it dereferences caller-provided raw pointers, which is the whole
+# point of an FFI facade. Every unsafe block carries a SAFETY comment, and
+# tools/archcheck enforces both the allow-list and the comment.
+unsafe_code = "allow"
+missing_docs = "warn"
+unreachable_pub = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+
+[dependencies]
+moonln-abi-types.workspace = true

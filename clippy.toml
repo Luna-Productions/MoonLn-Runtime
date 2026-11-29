@@ -1,0 +1,9 @@
+# Clippy configuration.
+#
+# `msrv` keeps clippy from suggesting APIs newer than the pinned toolchain,
+# which would break the promise that a checkout builds with `rust-toolchain.toml`
+# alone. Tests may unwrap: a failing assertion is the point of a test, and
+# threading errors through test code makes failures harder to read.
+msrv = "1.100"
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true

@@ -1,0 +1,21 @@
+# S5 start-up cost and C ABI round-trip cost
+
+## Environment
+Linux 6.8.0-1055-gke x86_64
+cpu: AMD EPYC 9B14
+cores: 4
+rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+cc: cc (Debian 14.2.0-19) 14.2.0
+note: 200 process spawns per binary; 20M ABI calls per measurement
+
+## Process start-up (Rust vs C, empty main)
+S5 exec rust runs=200 min_ms=0.714 median_ms=0.775
+S5 exec c runs=200 min_ms=0.515 median_ms=0.551
+S5 exec overhead_ms median=0.224
+
+## C ABI round-trip
+S5 direct abi_version calls=20000000 ns_per_call=1.83
+S5 direct status_name calls=20000000 ns_per_call=1.49
+S5 dlsym abi_version calls=20000000 ns_per_call=2.68
+S5 dlsym status_name calls=20000000 ns_per_call=2.36
+S5 dlopen_cycle cycles=200 us_per_cycle=155.5

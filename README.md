@@ -23,28 +23,31 @@ require .NET.
 
 ## Status
 
-**Phase 0 — architecture baseline. There is no runtime code in this repository
-yet.**
+**Phase 1 — foundation built, runtime not yet implemented.**
 
-The repository was audited and found to contain only a licence and a one-line
-README (see [docs/00-audit/repository-audit.md](docs/00-audit/repository-audit.md)).
-This documentation set is the first deliverable. Implementation starts only after
-the fundamental decisions below are reviewed and accepted, which is the explicit
-requirement of the project brief.
+There is no execution engine, no heap, no module loader and no context in this
+repository. What exists is the foundation those components will be built on, and
+it is checkable rather than described:
 
-Nothing in this repository claims that a feature exists. Confirmed requirements,
-technical recommendations and open decisions are labelled throughout
-(`CONFIRMED` / `RECOMMENDED` / `OPEN`), and every ADR is currently **Proposed**.
+* a Rust workspace (`crates/moonln-abi-types`, `crates/moonln-abi`) with
+  formatting, lints and tests enforced;
+* two implemented C ABI functions, `moonln_abi_version` and
+  `moonln_status_name`, which a C program links against and calls
+  ([`ffi/tests/abi_call.c`](ffi/tests/abi_call.c)) — the header contract in
+  [`ffi/include/moonln.h`](ffi/include/moonln.h) is no longer declarations only;
+* `tools/archcheck`, which makes the architectural rules executable: dependency
+  direction, cycles, external dependencies in runtime crates, .NET optionality,
+  the `unsafe` policy and the header/library symbol surface;
+* `tools/doccheck`, which validates the documentation on every push;
+* CI that builds with .NET removed from `PATH`, so the "Luna Script does not need
+  .NET" requirement is tested rather than asserted;
+* five technical spikes with committed measurements, which turned three open
+  decisions from assumptions into evidence.
 
-Two things are already checkable rather than merely described:
-
-* the Tier-1 C ABI contract in [`ffi/include/moonln.h`](ffi/include/moonln.h)
-  (types, status codes, version negotiation — declarations only), compiled as
-  C11 and C++17 by CI, with its layout asserted in
-  [`ffi/tests/abi_smoke.c`](ffi/tests/abi_smoke.c);
-* the documentation itself, validated by
-  [`tools/doccheck`](tools/doccheck/) (Rust, no dependencies) on every push
-  (links, anchors, tables, requirement ids, reachability, ADR coverage).
+Every ADR remains **Proposed**: Phase 1 produced the measurements, it did not
+close the decisions. The precise state, including what is documented but not
+implemented, is in
+[docs/00-audit/implementation-status.md](docs/00-audit/implementation-status.md).
 
 The visual identity has been refactored alongside the documentation: the logo is
 now a vector system with light, dark and monochrome variants, and the

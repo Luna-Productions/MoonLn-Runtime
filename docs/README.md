@@ -19,8 +19,10 @@ read in order the first time, and used as a reference afterwards.
 | 10 | [Derivative language architecture](02-interop/derivative-language-architecture.md) | How can third parties specialise Luna Script without fragmenting the runtime? |
 | 11 | [Execution model comparison](03-decisions/execution-model-comparison.md) | Why interpreter + AOT, and why not JIT first? |
 | 12 | [ADR index](03-decisions/ADR-index.md) | The decisions, their status and the process |
-| 13 | [Roadmap](04-roadmap/development-roadmap.md) | What happens in which order, and what proves each phase is done? |
-| 14 | [Visual identity](05-brand/identity.md) | What is the logo system, and what was wrong with the previous artwork? |
+| 13 | [Implementation status](00-audit/implementation-status.md) | What is actually built and tested today, as opposed to specified? |
+| 14 | [Spike reports](06-spikes/README.md) | What did the five experiments measure, and what did they conclude? |
+| 15 | [Roadmap](04-roadmap/development-roadmap.md) | What happens in which order, and what proves each phase is done? |
+| 16 | [Visual identity](05-brand/identity.md) | What is the logo system, and what was wrong with the previous artwork? |
 
 ## Document status
 
@@ -38,6 +40,8 @@ read in order the first time, and used as a reference afterwards.
 | Derivative architecture | Draft for review | Proposal + governance |
 | Execution model comparison | Analysis | Measurements pending (Phase 1 spikes) |
 | ADR-0001 … ADR-0004, ADR-0014 | **Proposed** | None accepted yet |
+| Implementation status | Living | Verified state of the code, re-checked each phase |
+| Spike reports | Measured | Raw results plus limitations and recommendations |
 | Roadmap | Draft for review | Proposal |
 | Visual identity | Draft for review | Proposal + audit of the supplied artwork |
 
@@ -87,7 +91,7 @@ Documents describe the contract; these files make parts of it checkable.
 | [`ffi/include/moonln.h`](../ffi/include/moonln.h) | Tier-1 C ABI: status codes, POD types, version negotiation. Declarations only — no implementation exists. |
 | [`ffi/tests/abi_smoke.c`](../ffi/tests/abi_smoke.c) | Compile-time contract test: struct sizes, field offsets, code values, C++ compatibility. |
 | [`tools/doccheck`](../tools/doccheck/) | Documentation integrity checker: Rust crate, standard library only. Links, anchors, tables, fences, requirement ids, reachability, ADR coverage. |
-| [`.github/workflows/checks.yml`](../.github/workflows/checks.yml) | Runs both of the above on every push and pull request. |
+| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Runs both of the above, plus formatting, clippy, tests, architecture rules, the C/C++ link tests, the .NET-free build and the dependency policy, on every push and pull request. |
 | [`assets/brand/`](../assets/brand/) | Logo system and preview gallery. |
 | [`SECURITY.md`](../SECURITY.md) | Vulnerability reporting, scope, security model. |
 | [`CONTRIBUTING.md`](../CONTRIBUTING.md) | How to propose a change, and which checks to run. |

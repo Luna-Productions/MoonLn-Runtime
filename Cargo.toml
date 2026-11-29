@@ -1,0 +1,48 @@
+# MoonLn workspace.
+#
+# Members are added when their phase starts, not before: an empty crate is a
+# placeholder, and placeholders make a repository look finished without being
+# finished. `spikes/` is deliberately excluded — those crates are disposable
+# experiments and must never become runtime components (roadmap 1.5-1.9).
+[workspace]
+resolver = "2"
+members = [
+  "crates/moonln-abi-types",
+  "crates/moonln-abi",
+  "tools/archcheck",
+  "tools/doccheck",
+]
+exclude = ["spikes"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100"
+license = "Apache-2.0"
+repository = "https://github.com/g3stavo73/MoonLn-Runtime"
+
+[workspace.dependencies]
+moonln-abi-types = { path = "crates/moonln-abi-types" }
+
+[workspace.lints.rust]
+# Memory safety is a stated priority (C-22), so unsafe code is opt-in per crate
+# with an explicit, reviewable exception rather than assumed absent.
+unsafe_code = "deny"
+missing_docs = "warn"
+unreachable_pub = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+
+[profile.release]
+# ADR-0004 A5 requires panics to be caught at the ABI boundary, which is only
+# possible while unwinding is enabled. Do not switch this to "abort".
+panic = "unwind"
+lto = "thin"
+codegen-units = 1
+debug = "line-tables-only"
+
+[profile.bench]
+inherits = "release"

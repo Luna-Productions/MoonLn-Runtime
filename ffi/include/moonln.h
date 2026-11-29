@@ -1,11 +1,14 @@
 /*
  * moonln.h — MoonLn Tier-1 C ABI.
  *
- * STATUS: design proposal under review. This header declares the contract; no
- * implementation exists in this repository yet, so linking any symbol declared
- * here fails on purpose. The header itself is compile-tested on every push
- * (ffi/tests/abi_smoke.c), which is what keeps the contract honest while the
- * runtime is being built.
+ * STATUS: design proposal under review, with a partial implementation. The two
+ * operations below (moonln_abi_version, moonln_status_name) are implemented in
+ * crates/moonln-abi and exercised by ffi/tests/abi_call.c, which links against
+ * the built library. Context, module, value and capability operations are not
+ * declared yet: they belong to Phase 2 and depend on O-03 and O-04.
+ *
+ * The header is compile-tested on every push (ffi/tests/abi_smoke.c) and its
+ * symbol set is compared with the library's exports (tools/archcheck).
  *
  * Governing documents:
  *   docs/03-decisions/ADR-0004-c-abi-boundary.md   (the boundary rules)
@@ -174,9 +177,16 @@ typedef struct moonln_diagnostic {
  * Writes the ABI version implemented by the loaded runtime.
  *
  * Thread safety: thread-safe.
- * Errors: MOONLN_E_INVALID_ARGUMENT when out is NULL or struct_size is not
- *         sizeof(moonln_abi_version_t); MOONLN_E_ABI_MISMATCH when the host was
- *         compiled against a different major version.
+ * Errors: MOONLN_E_INVALID_ARGUMENT when out is NULL or struct_size is smaller
+ *         than sizeof(moonln_abi_version_t). A larger struct_size is accepted and
+ *         the trailing bytes are left untouched, so a host built against a newer
+ *         minor version keeps working; a rejected call writes nothing.
+ *
+ * This function cannot detect a major-version mismatch, because the host never
+ * transmits its own version: the host compares the returned major with the
+ * MOONLN_ABI_MAJOR it was compiled against and stops on a difference.
+ * MOONLN_E_ABI_MISMATCH is returned by operations that take a negotiated
+ * version, which are declared in Phase 2.
  */
 moonln_status_t moonln_abi_version(moonln_abi_version_t *out);
 

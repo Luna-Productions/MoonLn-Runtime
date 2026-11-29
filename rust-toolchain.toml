@@ -1,0 +1,13 @@
+# Pinned toolchain (roadmap 1.1, risk R-10).
+#
+# The channel is an exact version, not "stable": a floating channel makes
+# "it compiles on my machine" untestable and lets a new compiler change lint
+# output or codegen between two runs of the same commit. CI reads this file, so
+# a contributor and the runner use the same compiler by construction.
+#
+# Updating: change `channel`, run the full check suite, and record the change in
+# the commit body. Do not add components that are not used by CI.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

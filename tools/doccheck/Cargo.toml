@@ -7,5 +7,8 @@ description = "Documentation integrity check for the MoonLn repository"
 
 [dependencies]
 
-[profile.release]
-strip = true
+# Release profile settings live in the workspace root; a profile table in a
+# member is ignored by Cargo and warns on every build.
+
+[lints]
+workspace = true

@@ -1,0 +1,19 @@
+# S3 Cranelift as the initial AOT backend
+
+## Environment
+Linux 6.8.0-1055-gke x86_64
+cpu: AMD EPYC 9B14
+cores: 4
+rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+cranelift: 
+build: cargo --release (opt-level=3)
+note: JIT, default flags (opt_level=none), one function, 5 runs
+
+## Raw output
+S3 compile opt_level=none compile_ns=287580
+S3 run opt_level=none n=20000000 median_ms=12.078 min_ms=11.827
+S3 compile opt_level=speed compile_ns=255770
+S3 run opt_level=speed n=20000000 median_ms=11.976 min_ms=11.819
+
+## Native C baseline, same kernel (cc -O2)
+S2C sum median_ms=5.915 min_ms=5.875
