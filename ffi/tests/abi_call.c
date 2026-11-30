@@ -471,6 +471,31 @@ static void test_slice_host_mistakes(void)
     diagnostic.struct_size = UINT32_MAX;
     CHECK(moonln_context_diagnostic(first, &diagnostic) == MOONLN_OK);
 
+    /*
+     * ...and the bytes past this build's struct are left alone. That is what makes
+     * struct_size a negotiation rather than a claim the runtime may overshoot: a
+     * newer host that appends fields must be able to trust that this build did not
+     * write them.
+     */
+    {
+        struct padded_diagnostic {
+            moonln_diagnostic_t diagnostic;
+            unsigned char sentinel[64];
+        } padded;
+        size_t i;
+        int untouched = 1;
+
+        memset(&padded, 0xAB, sizeof padded);
+        padded.diagnostic.struct_size = (uint32_t)sizeof padded;
+        CHECK(moonln_context_diagnostic(first, &padded.diagnostic) == MOONLN_OK);
+        for (i = 0; i < sizeof padded.sentinel; i++) {
+            if (padded.sentinel[i] != 0xAB) {
+                untouched = 0;
+            }
+        }
+        CHECK(untouched);
+    }
+
     CHECK(moonln_context_destroy(first) == MOONLN_OK);
     CHECK(moonln_context_destroy(second) == MOONLN_OK);
 }
