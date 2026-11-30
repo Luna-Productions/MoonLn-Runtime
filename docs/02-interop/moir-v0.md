@@ -176,3 +176,9 @@ cannot run". Both are guest failures, and the diagnostic's message says which.
 
 Each of these changes what a valid program is, which is why the version field
 exists and why v1 will be a new version rather than a reinterpretation of v0.
+
+How a version may be extended — sections, declared features, the partitioned opcode
+space — is proposed in [ADR-0017](../03-decisions/ADR-0017-moir-evolution.md). v0
+does not follow those rules: it has no sections, `flags` must be zero and every
+unknown opcode is rejected, which is correct for a format with one version and is
+exactly what ADR-0017 replaces.

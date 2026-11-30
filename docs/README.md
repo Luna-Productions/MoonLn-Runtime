@@ -20,6 +20,7 @@ Two entry points matter more than the rest:
 | --- | --- | --- |
 | 1 | [Repository audit](00-audit/repository-audit.md) | What did the repository contain before any of this work? A historical snapshot of the first commit, not a description of today. |
 | 2 | [Requirements, assumptions, risks](00-audit/requirements-and-risks.md) | What is confirmed, what is proposed, what is undecided, what could go wrong? |
+| 2a | [Architectural alignment audit](00-audit/architectural-alignment-audit.md) | Does the runtime as built support the confirmed Luna Script, derivative and AppMoon direction, and where exactly are the gaps? |
 | 3 | [Architecture specification](01-architecture/architecture-specification.md) | What is MoonLn, what is it not, and how is it built? |
 | 4 | [Component boundaries](01-architecture/component-boundaries.md) | Which component owns which responsibility? |
 | 5 | [Dependency and integration model](01-architecture/dependency-model.md) | What may depend on what, and how do products embed the runtime? |
@@ -49,6 +50,7 @@ Two entry points matter more than the rest:
 | --- | --- | --- |
 | Repository audit | Final for this commit | Verified facts only |
 | Requirements and risks | Living | Confirmed requirements, recommendations, open decisions, assumptions, risks |
+| Architectural alignment audit | Living | Evidence-based verdict per objective, MoIR capability assessment, gap register with owners, compatibility matrix, proposed ADRs |
 | Architecture specification | Draft for review | Proposal |
 | Component boundaries | Draft for review | Proposal |
 | Dependency model | Draft for review | Proposal |
@@ -100,6 +102,7 @@ The project brief asked for ten artefacts. Each maps to exactly one document:
 | Technology decision record (Rust / C / C#) | [03-decisions/ADR-0001-runtime-language-stack.md](03-decisions/ADR-0001-runtime-language-stack.md) |
 | Phased development roadmap | [04-roadmap/development-roadmap.md](04-roadmap/development-roadmap.md) |
 | Best route from the current state | [04-roadmap/best-route.md](04-roadmap/best-route.md) |
+| Architectural alignment audit (Luna Script, derivatives, AppMoon) | [00-audit/architectural-alignment-audit.md](00-audit/architectural-alignment-audit.md) |
 
 Plus one artefact the brief required as a precondition:
 

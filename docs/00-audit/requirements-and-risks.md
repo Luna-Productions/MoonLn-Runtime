@@ -43,6 +43,12 @@ repository uses the same labels.
 | `C-23` | No placeholder implementations to make the repository look complete. | §8 |
 | `C-24` | No destructive changes and no pushes without explicit authorisation. | §8 |
 | `C-25` | The runtime implementation must not begin until the fundamental architectural decisions are evaluated and documented. | Final objective |
+| `C-26` | AppMoon is a separate pillar for negotiating interoperability between frameworks and libraries: each side presents its components, APIs, properties, events and capabilities, and a contract is established. It preserves each framework's identity and autonomy, and the developer makes the final decision. | Alignment brief §1 |
+| `C-27` | AppMoon must not automatically become a dependency of the MoonLn Runtime, and MoonLn must not independently select, replace or discover frameworks on the developer's behalf. | Alignment brief §1 |
+| `C-28` | Luna Script's compiler is implemented entirely in Rust and its back end generates MoIR as its output. | Alignment brief §1 |
+| `C-29` | Luna Script targets a high-level programming model comparable to C# or Kotlin. | Alignment brief §1 |
+| `C-30` | Derivatives are specialised languages that need not share Luna Script's abstraction level or memory model, may prioritise compatibility with external ecosystems, and for which MoonLn compatibility is desirable but not required to be maximal. | Alignment brief §1 |
+| `C-31` | MoonLn must not impose Luna Script's language semantics or memory model on all derivatives. | Alignment brief §1 |
 
 ## 2. Derived constraints
 
@@ -97,6 +103,9 @@ Each open decision has a decision criterion and a phase in which it must close.
 | `O-13` | Derivative registry: operated by Luna Productions, or a static Git-hosted list? | Operational cost vs control over naming and compatibility claims. | Phase 6 gate | Luna Productions |
 | `O-14` | May a dialect add syntax, or only restrict and annotate the base language? | Determines the compiler plugin API surface and how much tooling must support. | Phase 6 gate | Luna Script lead |
 | `O-15` | Do traps carry a guest stack trace through the ABI, or does the host symbolise from `ir_offset` and debug info? | A trace is far easier to read; copying frames on the failure path costs time and memory exactly when the process is already failing. | Phase 3 gate | Runtime lead |
+| `O-16` | Does MoonLn support modules that do not use the managed heap — a declared `linear` memory with no collector obligations? | Derivative requirements (`C-30`, `C-31`) against verification cost and a doubled memory-test matrix. | Before MoIR v1 is frozen | Runtime lead |
+| `O-17` | Is MoIR extended by declared feature bits and sections within a version, or strictly one version per change? | Whether an older runtime can reject a newer module cleanly, and whether compiler authors get a machine-readable contract. | Before MoIR v1 is frozen | Runtime lead |
+| `O-18` | Does AppMoon need any primitive from MoonLn beyond handles and capability names, and where does AppMoon live? | The three primitives already designed either suffice or they do not; anything more makes the runtime a component model. | Before AppMoon work starts | Project owner |
 
 ### 4.1 Evidence collected in Phase 1
 
@@ -125,6 +134,10 @@ them now have measurements behind them, and two are known to be untouched.
 | `A-06` | C ABI performance overhead is acceptable at the module boundary (calls are coarse-grained, not per-value). | Requires batched/bulk interfaces or a native binding layer for hot paths. |
 | `A-07` | A single small team can maintain interpreter + AOT + bindings if JIT is deferred. | Scope must be cut further (e.g., AOT-only after Phase 4). |
 
+`A-01` is no longer an assumption: the owner confirmed it in the alignment brief
+(`C-28`). It stays listed so the record of what was assumed, and when it stopped
+being an assumption, is preserved.
+
 ## 6. Risk register
 
 Likelihood (L) and impact (I) are rated Low / Medium / High.
@@ -146,6 +159,10 @@ Likelihood (L) and impact (I) are rated Low / Medium / High.
 | `R-13` | **Unsafe code creep** in the name of performance. | Medium | High | `unsafe` allow-list per crate, safety comments with invariants, Miri + fuzzing, review requirement. | 2–7 |
 | `R-14` | **Ownership ambiguity** between this repository and the Luna Script compiler (IR ownership, stdlib). | High | Medium | Explicit split in [luna-script-integration §2](../02-interop/luna-script-integration.md); joint review of IR changes. | 1–3 |
 | `R-15` | **Premature commitment** to an execution model, locking out better options. | Medium | High | `C-25` gate; spikes before commitment; ADRs kept *Proposed* until measured. | 1 |
+| `R-16` | **AppMoon scope creep** into the runtime: a component model, a discovery step or a negotiation call appears in core. | Medium | High | [ADR-0019](../03-decisions/ADR-0019-appmoon-boundary.md); `archcheck` forbidden dependency; `C-27`. | 2–8 |
+| `R-17` | **Two memory models** double the verification and conformance surface. | Medium | Medium | One interpreter dispatch loop; per-model corpora; the collector never scans linear memory ([ADR-0018](../03-decisions/ADR-0018-module-memory-models.md)). | 2–4 |
+| `R-18` | **Luna Script's target level** (C#/Kotlin) makes a managed heap and rich objects mandatory for 1.0, pulling Phase 2 scope forward. | High | High | Explicit v1 feature floor ([alignment audit §6](../00-audit/architectural-alignment-audit.md#6-luna-script-integration-requirements)); milestone slicing; the GC is scheduled, not deferred. | 2–3 |
+| `R-19` | **MoonApp/AppMoon name collision** causes two pillars to be documented or packaged as one. | Medium | Medium | Distinct glossary entries; `C-26` names AppMoon separately from `C-04`; a naming decision is recorded in `O-18`. | 1 |
 
 ## 7. Requirement traceability to deliverables
 
@@ -162,3 +179,4 @@ Likelihood (L) and impact (I) are rated Low / Medium / High.
 | Technology decision record (Rust/C/C#) | [ADR-0001](../03-decisions/ADR-0001-runtime-language-stack.md) |
 | Phased development roadmap | [development-roadmap.md](../04-roadmap/development-roadmap.md) |
 | Repository audit | [repository-audit.md](repository-audit.md) |
+| Architectural alignment audit (Luna Script, derivatives, AppMoon) | [architectural-alignment-audit.md](architectural-alignment-audit.md) |

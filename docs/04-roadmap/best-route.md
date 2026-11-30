@@ -225,3 +225,9 @@ This page is a computation, so it is re-run when an input changes:
 
 It is deliberately not revised when work merely *starts*. A step in progress
 changes nothing about the ordering; a step that is settled changes all of it.
+
+The one input that has changed since this page was written is the alignment brief
+(`C-26`–`C-31`). It was re-run against it: the ordering below still holds, with one
+change — the MoIR v1 specification moves ahead of the loader lane, because the
+Luna Script compiler's first dependency is a stable IR target. The re-run is
+[alignment audit §13](../00-audit/architectural-alignment-audit.md#13-migration-and-implementation-priorities).

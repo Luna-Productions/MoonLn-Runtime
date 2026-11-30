@@ -15,6 +15,7 @@ contract and the governance that make that possible.
 | **Profile** | A configuration of the base language for a domain: enabled features, standard library set, capability defaults, target constraints. Changes *availability*, not semantics. | `web`, `core`, `base` |
 | **Dialect** | A language that adds or restricts syntax or semantics while preserving Luna identity and source compatibility with the base for the common subset. | a community dialect adding a query syntax |
 | **Derivative** | Umbrella term for a profile-based or dialect-based specialisation. | `Luna Script Web` |
+| **Independent language** | A specialised language that targets MoIR but makes no Luna source-compatibility claim; it may sit at a different abstraction level and may mirror an external ecosystem. | a Rust- or JavaScript-flavoured language on MoonLn |
 | **Fork** | A divergent language that does not accept the compatibility contract. Not supported by this architecture; it is simply another language. | — |
 
 The distinction matters: profiles need no compiler changes, dialects do. Most
@@ -36,6 +37,28 @@ dimensions. Each is testable.
 
 A derivative that needs a runtime patch to work is not a derivative; it is a
 fork, and it violates `D-05`.
+
+### 2.1 Two classes of derivative
+
+`[CONFIRMED C-30, C-31]` The five dimensions above define a **Luna-compatible**
+derivative: one that claims Luna source compatibility. The owner's direction adds a
+second class, and the difference is a contract difference, not a naming one.
+
+| Class | Claims | Must satisfy | May differ in |
+| --- | --- | --- | --- |
+| **A — Luna-compatible** | Source compatibility for the base subset | All five dimensions in §2 | Availability (profile) or extension set (dialect), never base behaviour |
+| **B — Independent language** | Standard MoIR and the stock runtime only | IR, runtime and capability dimensions; its own source and behaviour specifications | Everything else: abstraction level, type system, memory model, error model |
+
+Class B is what `C-30` makes explicit: a language may target MoonLn without
+inheriting Luna Script's abstraction level, and its compatibility with MoonLn is
+"desirable but not required to be maximal". It still may not fork the runtime
+(`D-05`), and it still may not use a private opcode — the verifier is the arbiter
+for both classes.
+
+The consequence for the runtime is a design constraint, not a documentation note:
+a Class B language that wants linear memory and manual lifetimes must be expressible
+without the managed heap. That is `O-16`, and it has to be settled before MoIR v1 is
+frozen ([alignment audit §7](../00-audit/architectural-alignment-audit.md#7-derivative-language-requirements)).
 
 ## 3. Extension points
 
@@ -157,3 +180,5 @@ ships its own conformance results. This is the path `C-11` is about.
 | `O-12` | Naming/trademark policy for derivatives. | Determines governance text and registry rules. |
 | `O-13` | Is the derivative registry operated by Luna Productions or a static, Git-hosted list? | Centralised control vs low operational cost. |
 | `O-14` | May a dialect add syntax, or only restrict and annotate the base language? | Determines the compiler plugin API surface and how much tooling must support. |
+| `O-16` | May a module declare a non-managed memory model (`linear`), and how do the two models interoperate? | Decides whether Class B languages can exist on MoonLn without a fork; see [ADR-0018](../03-decisions/ADR-0018-module-memory-models.md). |
+| `O-17` | How is MoIR extended: declared features within a version, or one version per change? | Determines what a derivative can rely on and how an older runtime rejects a newer module; see [ADR-0017](../03-decisions/ADR-0017-moir-evolution.md). |

@@ -25,7 +25,7 @@ Rules:
 | **Rejected** | Considered and refused; kept so it is not proposed again without new evidence. |
 | **Superseded by ADR-NNNN** | Replaced. Kept unchanged for history. |
 
-**Current state: no ADR is Accepted.** All seven are *Proposed* and require review
+**Current state: no ADR is Accepted.** All ten are *Proposed* and require review
 by the project owner (`C-21`, `C-25`).
 
 ## 3. Index
@@ -39,6 +39,9 @@ by the project owner (`C-21`, `C-25`).
 | [ADR-0014](ADR-0014-errors-and-diagnostics.md) | Errors, traps and diagnostics at the boundary | Proposed | Failure classes; fixed-size diagnostics; trap vs panic; context poisoning | Phase 2 |
 | [ADR-0015](ADR-0015-language-bridge-scope.md) | Language bridge scope: C# is a binding, not a hub | Proposed | Thin P/Invoke binding; no language routed through another's runtime; no binding generator | Phase 1 |
 | [ADR-0016](ADR-0016-cross-context-handle-identity.md) | Cross-context handle identity | Proposed (spike S6) | Whether a handle names its context, and whether the 8-byte layout is widened | Phase 1 |
+| [ADR-0017](ADR-0017-moir-evolution.md) | MoIR evolution: versioning, sections and declared features | Proposed | One version per incompatible change; a section table; declared feature bits; a partitioned opcode space; a generated schema | Phase 2, before v1 is frozen |
+| [ADR-0018](ADR-0018-module-memory-models.md) | Module memory models: managed and linear | Proposed | Whether a module may declare a non-managed memory model, and how the two coexist in one Context | Phase 2, before v1 is frozen |
+| [ADR-0019](ADR-0019-appmoon-boundary.md) | AppMoon boundary: negotiation is host-side | Proposed | That MoonLn provides handles and capability names only, and never a component model, discovery or negotiation | Phase 2 |
 
 ## 4. Planned ADRs (not yet written)
 
@@ -58,7 +61,7 @@ They are listed so that no decision is silently made in code review.
 | ADR-0013 | Dependency and supply-chain policy | Security review | 1 |
 
 Numbers 0005-0013 are reserved for the decisions above. New decisions that are
-not already planned take the next free number (currently 0017).
+not already planned take the next free number (currently 0020).
 
 ## 5. Process
 
@@ -74,7 +77,7 @@ not already planned take the next free number (currently 0017).
 
 ## 6. What the decision owner must decide
 
-Seven ADRs are **Proposed**. Each one blocks specific work, and none of them can be
+Ten ADRs are **Proposed**. Each one blocks specific work, and none of them can be
 accepted by an agent on the owner's behalf (`C-21`). This section is the review
 sheet: the question, the evidence, and the consequence of refusal.
 
@@ -87,6 +90,9 @@ sheet: the question, the evidence, and the consequence of refusal.
 | [ADR-0014](ADR-0014-errors-and-diagnostics.md) | Are failures values (status + diagnostic), is a trap distinct from a panic, and does a panic poison the Context? | `moonln_status_name` is implemented; codes 0–12 are frozen in the header | Error handling is invented per binding, and the four bindings will disagree |
 | [ADR-0015](ADR-0015-language-bridge-scope.md) | Is C# a binding rather than a hub, with other languages binding the C ABI directly? | [S5 addendum](../../spikes/results/s5-dotnet.txt): 33 ms of .NET start-up against 0.78 ms for Rust; the `no-dotnet` job already builds the workspace without .NET | A hub would make .NET mandatory for every host, contradicting `D-01` |
 | [ADR-0016](ADR-0016-cross-context-handle-identity.md) | Should a handle record the context that issued it, accepting a 16-byte handle and an ABI break now, rather than a 32-bit ceiling or the current undetected collision? | [S6](../06-spikes/S6-handle-representation-cost.md): the context check costs nothing measurable (0.87 ns against 0.88 ns), the hash-map alternative costs +6.9 ns, and `tests/context_identity.rs` executes the collision that exists today | The limitation becomes permanent for 1.x; the recorded fallback is a process-wide object serial in the existing field, with a 2³²-load ceiling |
+| [ADR-0017](ADR-0017-moir-evolution.md) | Should MoIR gain a section table, declared feature bits and a partitioned opcode space, so that a newer module is rejected cleanly and a compiler has a machine-readable contract? | v0 rejects a non-zero `flags`, every unknown opcode and every trailing byte, so today there is no additive change: [alignment audit §5](../00-audit/architectural-alignment-audit.md#5-moir-capability-assessment) | Every addition becomes a version bump, compiler authors guess from prose, and a derivative's only route to a new operation is a private opcode |
+| [ADR-0018](ADR-0018-module-memory-models.md) | May a module declare `linear` memory instead of the managed heap, so that a lower-level derivative exists without a fork? | `C-30`, `C-31`; [alignment audit §7](../00-audit/architectural-alignment-audit.md#7-derivative-language-requirements); [ADR-0003](ADR-0003-memory-management.md) covers only the managed model | Every derivative inherits a tracing heap it may not want, and a Rust/C++-flavoured language cannot target MoonLn without forking it |
+| [ADR-0019](ADR-0019-appmoon-boundary.md) | Is AppMoon host-side, with MoonLn providing only handles and capability names? | `C-26`, `C-27`; At the baseline commit AppMoon appeared in no crate, symbol or document ([alignment audit §8](../00-audit/architectural-alignment-audit.md#8-appmoon-and-moonln-responsibility-boundaries)) | A component model, a discovery step or a negotiation call becomes core, and `C-27` is violated in the first AppMoon change |
 
 ### How to accept one
 
@@ -126,6 +132,9 @@ sheet: the question, the evidence, and the consequence of refusal.
 | ADR-0004 | Any further ABI function; every binding |
 | ADR-0014 | `moonln_status_class`, diagnostics in the ABI |
 | ADR-0015 | No new work; it constrains how bindings are written |
+| ADR-0017 | The MoIR v1 specification, and any additive change to the format |
+| ADR-0018 | The v1 memory instructions and the second conformance corpus |
+| ADR-0019 | Nothing in the runtime; it keeps AppMoon out of it |
 
 Accepting all six closes the Phase 1 exit criterion "ADR-0001…0004 reviewed; each
 is either Accepted or explicitly revised". Nothing else in Phase 1 is outstanding:

@@ -57,12 +57,24 @@ cluster of related terms at once.
 | Term | Meaning | Owner |
 | --- | --- | --- |
 | **Luna Script** | The primary language of the ecosystem. It is a separate project, not part of this repository, and it targets MoonLn through MoIR. | [Luna Script bootstrap](02-interop/luna-script-bootstrap.md) |
-| **Derivative** | A specialised language that preserves Luna Script syntax and identity, such as Luna Script Web or Luna Script Core. It does not have to be built by Luna Productions. | [Derivative architecture](02-interop/derivative-language-architecture.md) |
+| **Derivative** | A specialised language in the Luna family. A *Luna-compatible* derivative (Luna Script Web, Luna Script Core) preserves the base syntax and identity; an *independent language* targets MoIR without claiming Luna source compatibility. Neither has to be built by Luna Productions. | [Derivative architecture](02-interop/derivative-language-architecture.md) |
+| **Independent language** | A specialised language that targets MoIR and the stock runtime but makes no Luna source-compatibility claim; it may sit at a different abstraction level or memory model. Compatibility with MoonLn is desirable, not maximal. | [Derivative architecture](02-interop/derivative-language-architecture.md) |
 | **Conformance level** | The declared degree to which a derivative keeps the core language's behaviour. Levels are the governance mechanism for derivatives. | [Derivative architecture](02-interop/derivative-language-architecture.md) |
 | **Binding** | A thin library that exposes the Tier-1 ABI to one language. A binding wraps; it does not implement runtime semantics. | [Language bridges](02-interop/language-bridges.md) |
 | **.NetMoon** | The .NET interoperability project: .NET-facing runtime services, in both directions. It is not the same thing as the .NET binding, and it is not required by Luna Script. | [Interoperability design](02-interop/interoperability-design.md) |
 
-## 6. Process
+## 6. Ecosystem pillars
+
+| Term | Meaning | Owner |
+| --- | --- | --- |
+| **MoonLn** | The central runtime: loads, verifies and executes modules, and mediates access to the outside world. Every framework uses it; none implements a second one. | [Architecture specification](01-architecture/architecture-specification.md) |
+| **Moon Tool** | The development tools framework: formatters, linters, editors, debuggers, packaging. It consumes the runtime's contracts and never implements its own verifier. | [Framework requirements](07-consumers/framework-requirements.md) |
+| **Moon PlayGame** | The game development framework: scenes, assets, input, rendering, deterministic simulation. | [Framework requirements](07-consumers/framework-requirements.md) |
+| **MoonApp** | The application development framework: UI, application lifecycle, packaging. It is **not** AppMoon. | [Framework requirements](07-consumers/framework-requirements.md) |
+| **.NetMoon** | The .NET interoperability and integration layer. Optional: a Luna Script application never requires it. | [Interoperability design](02-interop/interoperability-design.md) |
+| **AppMoon** | A separate pillar that negotiates interoperability contracts between frameworks and libraries (for example MoonWeb and React), preserving each framework's autonomy. It consumes MoonLn's public contracts and must not become a runtime dependency. It is **not** MoonApp. | [ADR-0019](03-decisions/ADR-0019-appmoon-boundary.md) |
+
+## 7. Process
 
 | Term | Meaning | Owner |
 | --- | --- | --- |

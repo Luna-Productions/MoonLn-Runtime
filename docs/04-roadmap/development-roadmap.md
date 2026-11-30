@@ -407,3 +407,6 @@ v0.1 is the release at the end of Phase 4. It is done when:
 | PlayGame requires hot reload earlier | Phase 5.5 moves before Phase 6. |
 | JIT trigger met early | Phase 7 inserted after Phase 4; Phase 6 shifts. |
 | Team smaller than assumed (`A-07`) | Cut Phase 4.9 (LLVM) and Phase 7 entirely; keep interpreter + Cranelift. |
+| The alignment brief fixes Luna Script's target level (`C-29`) | The managed heap and rich objects become 1.0 requirements rather than later work, so Phase 2's value model and collector are scheduled, not optional. The re-computed ordering is [alignment audit §13](../00-audit/architectural-alignment-audit.md#13-migration-and-implementation-priorities). |
+| A derivative needs a non-managed memory model (`C-30`, `O-16`) | MoIR v1 gains a second memory model before it is frozen ([ADR-0018](../03-decisions/ADR-0018-module-memory-models.md)); the memory conformance corpus doubles. |
+| AppMoon starts before the runtime is stable | Nothing in the runtime changes: it consumes the ABI ([ADR-0019](../03-decisions/ADR-0019-appmoon-boundary.md)). |

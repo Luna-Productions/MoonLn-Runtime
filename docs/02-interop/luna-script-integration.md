@@ -61,6 +61,19 @@ fault — this keeps the boundary one-directional and testable.
 Luna source → (front-end: owned by Luna Script) → MoIR → [MoonLn] verify → load → execute
 ```
 
+`[CONFIRMED C-28, C-29]` The compiler is a Rust program and its back end emits
+MoIR; Luna Script's target level is comparable to C# or Kotlin. Neither statement
+puts Rust or a language model in the runtime: Rust is the compiler's implementation
+language, MoIR is the boundary, and the runtime keeps executing bytes it did not
+produce. Two consequences are recorded rather than assumed. First, a Rust compiler
+may want a Rust IR crate to emit against; the encoder and verifier live in
+`moonln-core`, which the ABI policy classes as internal, so the planned
+`moonln-code` crate is the crate a compiler should depend on when it exists
+([alignment audit §6](../00-audit/architectural-alignment-audit.md#6-luna-script-integration-requirements)).
+Second, the target level fixes a feature floor for MoIR v1 — managed objects,
+control flow, calls and exceptions — which is why those are requirements rather than
+nice-to-haves.
+
 The front-end must deliver, for every module:
 
 | Deliverable | Why the runtime needs it |
