@@ -28,6 +28,7 @@ deleted rather than trusted.
 | `cargo run --locked --release -p bench -- --report` | The benchmark harness runs and reports on this platform | An optimisation regresses `module_run` past the noise floor | Linux, macOS, Windows |
 | `cargo run --locked -p doccheck` | Documentation links, anchors, tables, fences, requirement ids, ADR status, the repository map and crate coverage are consistent | A document links to a renamed heading; the map marks a deleted path `exists` | Linux |
 | `cargo test -p doccheck` | The checker's own parsers behave | The tree parser miscounts nesting depth | Linux |
+| `cargo test -p moonln-abi-types --test error_model_doc` | The status table in `error-model.md` names every code, its number and its failure class as the runtime does | A code is added to the header and the enum but not to the table — or classified differently in the table | Linux, macOS, Windows |
 | `cargo build --locked -p moonln-abi --release` | The ABI library builds with the pinned toolchain | A `#[no_mangle]` signature stops matching the header | Linux, macOS, Windows |
 | `cargo run --locked -p archcheck -- --lib ...` | Layers, cycles, external dependencies, `unsafe` allow-list, header/library/baseline symbol equality, `DllImport` targets | A crate depends upward; an export is missing from the baseline | Linux |
 | `cargo test -p archcheck` | The checker's rules are correct in isolation | A new rule reports a false positive | Linux |

@@ -207,6 +207,24 @@ structural prevention for "this exists" claims is `G-12`'s status coverage, whic
 reads `docs/00-audit/implementation-status.md`, so a README under `bindings/` is still
 reviewed by hand.
 
+### G-29 — Three glossary definitions contradicted the code (S1, fixed)
+
+The glossary is the document a newcomer trusts first, and three of its entries were
+wrong in ways that change what a host must do:
+
+| Entry | Said | Reality |
+| --- | --- | --- |
+| **Trap** | "It poisons the Context" | A trap does **not** poison; `context.rs` documents why and a test asserts `!is_poisoned()` after a trap. Only a contained panic poisons |
+| **Poisoned context** | "after a trap or a contained panic" | The same error, repeated where a host would read it as the rule |
+| **MoIR** | "Its definition is an open decision" | Version 0 is specified in `moir-v0.md` and implemented; what is open is the version with references and type descriptors |
+
+A host that believed the first two would destroy a perfectly usable Context after
+every guest trap, or refuse to run a second module — a design error caused by one
+sentence.
+
+Fixed in all three entries, with the MoIR entry now pointing at the specification
+rather than at the list of unwritten ADRs.
+
 ## 2. Open gaps
 
 ### G-14 — No coverage-guided fuzzing in the repository (S2, partly closed)
@@ -324,6 +342,13 @@ restating it. The rule is recorded in `docs/00-audit/implementation-status.md`; 
 mechanical check is not written, because a reliable "this number is stale" check needs
 to run the tests it counts, which `scripts/check.sh` already does but does not feed
 back into the documents.
+
+Partial closure, and the shape of a real fix: `crates/moonln-abi-types/tests/
+error_model_doc.rs` reads the status table in `docs/02-interop/error-model.md` and
+compares it with the enum, so that one duplication cannot drift — the copy is checked
+against the authority rather than removed. The same pattern applies to any duplicated
+fact that a test can read: it is not "one table per fact", it is "every copy is
+checked". Counts remain the hard case, because a test cannot know how many tests ran.
 
 ### G-21 — No release or versioning policy for the runtime crates (S2, open)
 

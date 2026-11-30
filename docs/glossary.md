@@ -24,7 +24,7 @@ cluster of related terms at once.
 | Term | Meaning | Owner |
 | --- | --- | --- |
 | **Module** | A verified, self-describing unit of code and data that the runtime can load. Produced by a compiler, never by a host. | [Interoperability design](02-interop/interoperability-design.md) |
-| **MoIR** | Moon Intermediate Representation. The format MoonLn's verifier accepts. Its definition is an open decision. | [ADR-0005 (planned)](03-decisions/ADR-index.md#4-planned-adrs-not-yet-written) |
+| **MoIR** | Moon Intermediate Representation. The format MoonLn's verifier accepts. Version 0 is specified and implemented; the version with references and type descriptors is open (`O-03`). | [MoIR v0](02-interop/moir-v0.md) |
 | **Verifier** | The component that decides whether a module may run. It is the arbiter between the runtime and every language: if it rejects, the compiler is at fault. | [Luna Script integration](02-interop/luna-script-integration.md) |
 | **Interpreter** | The baseline execution engine. Slow, portable, always available; the reference for correctness. | [ADR-0002](03-decisions/ADR-0002-execution-model.md) |
 | **AOT** | Ahead-of-time compilation: MoIR is compiled to native code before execution, by Cranelift. | [ADR-0002](03-decisions/ADR-0002-execution-model.md) |
@@ -47,9 +47,9 @@ cluster of related terms at once.
 | --- | --- | --- |
 | **Status code** | A `moonln_status_t` value returned by every ABI function. The numeric values are frozen and append-only. | [Error model](02-interop/error-model.md) |
 | **Failure class** | Who is expected to fix a failure: host, guest, environment or runtime. It decides whether retrying is meaningful. | [Error model](02-interop/error-model.md) |
-| **Trap** | A guest fault detected by the runtime. Deterministic: the same module and inputs trap again. It poisons the Context. | [Error model](02-interop/error-model.md) |
+| **Trap** | A guest fault detected by the runtime. Deterministic: the same module and inputs trap again. It is recorded in the diagnostic and does not poison the Context: the guest's data failed, the runtime did not. | [Error model](02-interop/error-model.md) |
 | **Panic** | An implementation defect inside the runtime. It is caught at the ABI boundary and reported as a status, never unwound into the host. | [ADR-0014](03-decisions/ADR-0014-errors-and-diagnostics.md) |
-| **Poisoned context** | A Context that cannot be reused after a trap or a contained panic. The host must destroy it. | [Error model](02-interop/error-model.md) |
+| **Poisoned context** | A Context that cannot be reused after a contained panic, because the runtime's own state is suspect. The host must destroy it; there is no reset. A trap does not poison. | [Error model](02-interop/error-model.md) |
 | **Diagnostic** | A fixed-size, copyable record carrying a code, a class and a bounded message, so a failure crosses the boundary without allocation. | [ADR-0014](03-decisions/ADR-0014-errors-and-diagnostics.md) |
 
 ## 5. Languages
