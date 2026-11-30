@@ -5,9 +5,9 @@ not by reading earlier documents. The [repository audit](repository-audit.md) is
 historical snapshot of the greenfield commit and is **not** a description of what
 exists today.
 
-Last verified: `main`, at the engineering-maturity review (`scripts/check.sh`
-passes all 15 steps locally; CI run 46323773677 is green for all twelve runners,
-including macOS and Windows).
+Last verified: `main` at `68790f5`, at the runtime-hardening pass
+(`scripts/check.sh` passes all 15 steps locally; CI run 46330272457 is green for
+every runner, including macOS and Windows).
 
 This table is the **single source of truth** for what is implemented and how it is
 tested. Other documents link here instead of restating counts: duplicated status
