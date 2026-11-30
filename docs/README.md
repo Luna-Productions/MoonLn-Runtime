@@ -31,6 +31,7 @@ Two entry points matter more than the rest:
 | 11 | [Language bridges](02-interop/language-bridges.md) | Which languages have a bridge, which have a recipe, and why C# is not a hub? |
 | 12 | [Derivative language architecture](02-interop/derivative-language-architecture.md) | How can third parties specialise Luna Script without fragmenting the runtime? |
 | 12a | [MoIR v0](02-interop/moir-v0.md) | What exactly does the runtime execute today: image layout, instruction set, verifier rules and limits? |
+| 12b | [MoIR v0 conformance vectors](02-interop/moir-v0-conformance.md) | Which byte images and outcomes can a front-end test against today? |
 | 13 | [Execution model comparison](03-decisions/execution-model-comparison.md) | Why interpreter + AOT, and why not JIT first? |
 | 14 | [ADR index](03-decisions/ADR-index.md) | The decisions, their status and the process |
 | 15 | [Implementation status](00-audit/implementation-status.md) | What is actually built and tested today, as opposed to specified? |

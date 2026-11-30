@@ -188,16 +188,22 @@ bump does, and the loader says so explicitly instead of failing mysteriously.
 
 ## 7. Integration milestones
 
-| Milestone | Exit criterion | Phase |
-| --- | --- | --- |
-| Hand-written MoIR runs end to end | A module authored by hand (no compiler) executes and traps correctly | 2 |
-| Intrinsic catalogue v0 published | Machine-readable list, verifier enforcement, interpreter coverage | 2 |
-| First Luna Script "hello world" | Compiler emits MoIR for a program the runtime executes | 3 |
-| Conformance suite green | Language spec tests pass on the interpreter | 3 |
-| Source-level debugging works | Breakpoint in Luna source, correct stack and locals | 3 |
-| AOT parity | Differential suite green on interpreter and AOT | 4 |
-| Deterministic mode validated | Replay of a recorded game step produces identical state | 5 |
-| Hot reload validated | Function replacement in a running PlayGame session | 5+ |
+| Milestone | Exit criterion | Phase | State |
+| --- | --- | --- | --- |
+| Hand-written MoIR runs end to end | A module authored by hand (no compiler) executes and traps correctly | 2 | Done: the internal corpus and the [published conformance suite](moir-v0-conformance.md) execute hand-written images, including every trap v0 defines |
+| Intrinsic catalogue v0 published | Machine-readable list, verifier enforcement, interpreter coverage | 2 | Not started: no catalogue exists; blocked on ADR-0007 |
+| First Luna Script "hello world" | Compiler emits MoIR for a program the runtime executes | 3 | Not started |
+| Conformance suite green | Language spec tests pass on the interpreter | 3 | Not started |
+| Source-level debugging works | Breakpoint in Luna source, correct stack and locals | 3 | Not started |
+| AOT parity | Differential suite green on interpreter and AOT | 4 | Not started |
+| Deterministic mode validated | Replay of a recorded game step produces identical state | 5 | Not started |
+| Hot reload validated | Function replacement in a running PlayGame session | 5+ | Not started |
+
+`[CONFIRMED]` "Runs end to end" means, for v0, that a module returns a value the
+host reads from the ABI. It does not mean the program can print: v0 has no host
+calls, so output is blocked on the capability model (ADR-0006) and the intrinsic
+catalogue (ADR-0007), which is why those are the next milestone rather than a
+detail of this one.
 
 Until the first milestone, no claim that "Luna Script runs on MoonLn" may appear
 in any document or README (`C-19`).

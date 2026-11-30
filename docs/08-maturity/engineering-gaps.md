@@ -296,6 +296,35 @@ The listing column was widened in the same pass: it was fixed at six characters,
 module large enough to have seven-digit offsets — which the size limit allows — pushed
 every mnemonic one place to the right.
 
+### G-34 — The specification named an opcode the runtime does not (S3, fixed)
+
+`moir-v0.md` called opcode `0x01` `const_i64`. The runtime calls it `const`: that is
+the word in `Op::mnemonic`, in the `inspect` listing, in the decoder's own message
+and in the C# test names. A compiler author reading the specification would write a
+name that appears nowhere else in the system, and the decoder's message ("const_i64
+is truncated") agreed with the document rather than with the code.
+
+Fixed by unifying on `const` in the document, the diagnostic and the listing, and by
+making the table machine-checked: `crates/moonln-core/tests/moir_doc.rs` parses the
+layout, opcode, limits and worked-example tables out of the document and compares
+them with `Op`, `HEADER_BYTES`, `MAX_MODULE_BYTES`, `MAX_STACK` and `encode`. The
+next drift fails `cargo test` in the commit that causes it.
+
+### G-35 — The document that gates Luna Script described a runtime that no longer existed (S2, fixed)
+
+`luna-script-bootstrap.md` is the checklist that decides when compiler work can
+begin. Its "what exists today" table said "two functions implemented, rest declared"
+and "there is no verifier, no loader, no execution engine, no heap, no context", and
+its dependency list marked items 1-7 as future work. Every one of those statements
+had become false during Phase 2, and the document is read by the one audience that
+would act on it: the language project deciding whether it can start.
+
+Fixed by restating the table and the checklist against the implementation, marking
+what is done, what is partly done and what is blocked on a Proposed ADR, and adding
+the published conformance suite as work that is unblocked today. The lesson is the
+same as `G-01`: a status document that is not regenerated or checked drifts in the
+direction that stops work.
+
 ## 2. Open gaps
 
 ### G-14 — No coverage-guided fuzzing in the repository (S2, partly closed)

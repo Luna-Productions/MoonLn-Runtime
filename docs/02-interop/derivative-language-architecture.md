@@ -29,7 +29,7 @@ dimensions. Each is testable.
 | Dimension | Requirement | Test |
 | --- | --- | --- |
 | **Source** | Every program valid in the base subset compiles unchanged and behaves identically. | Base conformance suite passes. |
-| **IR** | Output is standard MoIR, verified by the shared verifier. | Verifier acceptance, no private opcodes. |
+| **IR** | Output is standard MoIR, verified by the shared verifier. | Verifier acceptance, no private opcodes; the [published conformance vectors](moir-v0-conformance.md) are the runtime-side part of this test. |
 | **Runtime** | Uses the unmodified runtime ABI; no runtime patches required. | Runs on a stock MoonLn build. |
 | **Capability** | Declares capabilities using the shared namespacing rules; does not gain implicit authority. | Manifest validation, grant checks. |
 | **Behaviour** | Observable results for the base subset match the reference implementation, including error cases. | Differential tests against the reference. |
@@ -82,7 +82,7 @@ manifest and in the registry:
 
 | Level | Claim | Evidence |
 | --- | --- | --- |
-| **L1 — Compatible** | Base subset source compatibility; standard MoIR; stock runtime | Base conformance suite passes |
+| **L1 — Compatible** | Base subset source compatibility; standard MoIR; stock runtime | Base conformance suite passes; the runtime half of it is [published](moir-v0-conformance.md) and executable today |
 | **L2 — Extended** | Adds features; base subset unchanged; declares extensions | Base suite + extension suite + manifest of additions |
 | **L3 — Divergent** | Deliberately changes base behaviour | Cannot claim Luna compatibility; must rename |
 
@@ -99,7 +99,7 @@ published runtime release, not a manual audit by Luna Productions.
 | A dialect major version is immutable; behaviour changes require a new major | Reproducibility. |
 | Extensions must be declared in the manifest, never implicit | Tooling can reason about a module statically. |
 | Removal of an extension follows a deprecation window announced in the registry | Protects users. |
-| The base conformance suite is public and versioned | Third parties can test without asking permission. |
+| The base conformance suite is public and versioned | Third parties can test without asking permission. The runtime's half exists as [MoIR v0 conformance vectors](moir-v0-conformance.md); the language's half belongs to the Luna Script project. |
 
 ## 7. Case studies
 

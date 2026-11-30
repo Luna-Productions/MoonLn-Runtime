@@ -57,7 +57,7 @@ second; for binary operations `b` is the right operand.
 
 | Opcode | Mnemonic | Encoding | Stack effect | Traps |
 | --- | --- | --- | --- | --- |
-| `0x01` | `const_i64` | opcode + `i64` (9 bytes) | `→ a` | never |
+| `0x01` | `const` | opcode + `i64` (9 bytes) | `→ a` | never |
 | `0x02` | `add` | opcode (1 byte) | `a b → a+b` | overflow |
 | `0x03` | `sub` | opcode | `a b → a-b` | overflow |
 | `0x04` | `mul` | opcode | `a b → a*b` | overflow |

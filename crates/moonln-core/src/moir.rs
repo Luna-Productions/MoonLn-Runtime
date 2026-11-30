@@ -162,7 +162,7 @@ impl Program {
             let op = match opcode {
                 0x01 => {
                     let Some(raw) = bytes.get(cursor..cursor + 8) else {
-                        return Err(Error::verify(offset as u64, "const_i64 is truncated"));
+                        return Err(Error::verify(offset as u64, "const is truncated"));
                     };
                     cursor += 8;
                     Op::Const(i64::from_le_bytes(raw.try_into().expect("8 bytes")))

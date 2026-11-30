@@ -47,6 +47,7 @@ mistake available here, because the blocked work is all foundation.
 | A check on the architecture | `tools/archcheck/src/<rule>.rs` + unit tests | A rule that is not executable is a suggestion |
 | A check on the docs | `tools/doccheck` | Link, anchor, table, id, reachability, repository-map and crate-coverage checks |
 | A malformed module that must stay rejected | `crates/moonln-core/tests/corpus/` as `bad_<slug>.moir` | The file name states the expected outcome; see `tests/corpus.rs` |
+| A published conformance vector | `docs/02-interop/moir-v0-conformance.md` + the generator list in `crates/moonln-core/tests/vectors.rs` | Never hand-write the hex: run `cargo test -p moonln-core --test vectors -- --ignored --nocapture` and paste the rows |
 | A defect in the decoder, verifier or interpreter | A regression file in the corpus first, then the fix | A fixed defect without a corpus file comes back |
 | An experiment | `spikes/s<N>-<topic>/` with `run.sh` and output in `spikes/results/` | Excluded from the workspace; never a dependency |
 | A decision | `docs/03-decisions/ADR-NNNN-<slug>.md` + a row in the ADR index | Numbers 0005–0013 are reserved; next free is 0016 |
@@ -78,6 +79,8 @@ steps as separate jobs, on Linux, macOS and Windows.
 | `doccheck: missing anchor` | A link to a heading that does not exist; anchors are slugified headings |
 | `doccheck: marked exists but is not in the repository` | The map in `repository-structure.md` outlived a file; fix the map or restore the file |
 | `doccheck: crate ... has no row in the status table` | A new crate nobody can assess; add its row to `implementation-status.md` |
+| `vector ... does not do what the document says` | A published conformance row the runtime no longer satisfies; fix the runtime, or the row if the row was wrong |
+| `the document names opcode ... differently from the runtime` | `moir-v0.md` and `Op::mnemonic` disagree; the code is the authority |
 | `archcheck: exported but not recorded in ffi/abi-symbols.txt` | A public symbol added without review; record it in the same commit |
 
 ## Reading order, if you are new

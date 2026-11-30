@@ -39,39 +39,51 @@ exists to prevent (`R-01`).
 
 | Prerequisite | State |
 | --- | --- |
-| A stable ABI to call | Two functions implemented, rest declared |
-| ABI version negotiation | Implemented, host-side comparison |
+| A stable ABI to call | Nine functions implemented and exercised from C, C++ and C# |
+| ABI version negotiation | Implemented, host-side major comparison |
 | Status codes and names | Implemented, 0-12 frozen |
 | A conformance program a language can copy | `ffi/tests/abi_call.c`, `abi_call_cpp.cpp`, `bindings/csharp` |
 | Error model (classes, poisoning) | Specified in [error-model.md](error-model.md) and implemented in the ABI (`moonln_status_class`, `moonln_context_diagnostic`, poisoning) |
+| A verifier | Implemented: five rules, every rejection carries an IR offset and a message |
+| A module container format | Implemented: [MoIR v0](moir-v0.md) — magic, version, flags, count, instructions |
+| A loader and an execution engine | Implemented: `moonln_module_load` / `run` / `unload`, eight `i64` opcodes, a step budget |
+| A published conformance suite | [MoIR v0 conformance vectors](moir-v0-conformance.md), 16 rows, executed by the runtime's own tests |
 | Intrinsic catalogue | Specified as a process, no catalogue |
 
-That is everything. There is no verifier, no loader, no execution engine, no
-heap, no context. §3 lists what is missing.
+`[CONFIRMED]` What v0 still does not have is what a real language needs first: no
+calls, no memory, no aggregates, no heap, no garbage collector, no imports and no
+host calls. A module can compute an integer and return it; it cannot print, allocate
+or invoke anything. That gap, not the ABI, is what §3 is about.
 
 ## 3. What MoonLn owes Luna Script
 
 `[RECOMMENDED]` In dependency order. Nothing later in this list is useful before
 everything earlier exists.
 
-| # | Deliverable | Blocked by | Phase |
-| --- | --- | --- | --- |
-| 1 | `moonln_context_create` / `destroy` | Handle table design | 2 |
-| 2 | `moonln_status_class` | — (pure function, can ship first) | 2 |
-| 3 | MoIR definition and textual form | ADR-0005 | 2 |
-| 4 | MoIR verifier, with a rejection for every rule | 3 | 2 |
-| 5 | Module container format | ADR-0005 | 2 |
-| 6 | `moonln_module_load` / `unload` | 1, 4, 5 | 2 |
-| 7 | Execution of a module that does nothing | 6 | 3 |
-| 8 | Intrinsic catalogue v0, with signatures | ADR-0007 | 3 |
-| 9 | Value marshalling across the boundary | ADR-0003 (representation) | 3 |
-| 10 | Diagnostics with a source span | ADR-0014 | 3 |
-| 11 | Capability declarations in the manifest | ADR-0006 | 3 |
+| # | Deliverable | Blocked by | Phase | State |
+| --- | --- | --- | --- | --- |
+| 1 | `moonln_context_create` / `destroy` | Handle table design | 2 | Done |
+| 2 | `moonln_status_class` | — (pure function, can ship first) | 2 | Done |
+| 3 | MoIR definition and textual form | ADR-0005 | 2 | Done for v0; the binary form is normative, the listing is a debugging aid |
+| 4 | MoIR verifier, with a rejection for every rule | 3 | 2 | Done, five rules |
+| 5 | Module container format | ADR-0005 | 2 | Done, `MLIR` header |
+| 6 | `moonln_module_load` / `unload` | 1, 4, 5 | 2 | Done |
+| 7 | Execution of a module that does nothing | 6 | 3 | Done, and of a module that returns a value |
+| 8 | Intrinsic catalogue v0, with signatures | ADR-0007 | 3 | Not started: no catalogue exists |
+| 9 | Value marshalling across the boundary | ADR-0003 (representation) | 3 | Not started: the ABI carries `i64` only |
+| 10 | Diagnostics with a source span | ADR-0014 | 3 | Partly: an IR offset, no source span |
+| 11 | Capability declarations in the manifest | ADR-0006 | 3 | Not started: no manifest |
 
-`[OPEN]` Items 3-5 are the real gate. Until the IR and the container format are
-decided, a compiler cannot target the runtime, and any compiler written earlier
-would be rewritten. That is why ADR-0005 is a Phase 2 deliverable and not a
-Phase 1 one.
+`[CONFIRMED]` Items 1-7 were the original gate and they are satisfied. A compiler can
+target MoIR v0 today and be accepted or rejected by the real verifier; that is what
+the conformance suite in §4 exists to prove. Item 8 is the next gate, and it is the
+one that makes a language usable rather than merely compilable: without intrinsics
+a program can compute but cannot observe anything.
+
+`[OPEN]` Items 8-11 all wait on decisions that are still Proposed: the intrinsic
+catalogue (ADR-0007), the value representation (ADR-0003 / `O-03`), the diagnostic
+span format (ADR-0014) and the capability model (ADR-0006). Do not implement any of
+them against a guess.
 
 ## 4. What Luna Script can start on today
 
@@ -86,6 +98,8 @@ right now:
 | An IR *proposal* for review | The verifier's requirements | ADR-0005 is written jointly |
 | A conformance corpus of programs | Nothing | Source text plus expected behaviour |
 | A reference interpreter for the corpus | Nothing | Slow is acceptable for a reference |
+| Running the published conformance suite | A built runtime | [moir-v0-conformance.md](moir-v0-conformance.md) is a table of images and outcomes; any language can execute it |
+| A MoIR v0 back end | Nothing | The format, the verifier rules and the traps are specified and enforced today |
 
 `[RECOMMENDED]` Write the reference interpreter in the Luna Script project, not
 here. It is the oracle that decides what a program means; the runtime's AOT and
@@ -115,6 +129,13 @@ being tested proves nothing.
 
 Nothing before step 5 counts: a runtime that accepts a bad module is not a
 platform. That is the criterion this document exists to fix.
+
+`[RECOMMENDED]` One substitution is needed before this can be attempted: v0 has no
+host calls, so "prints one line" has nothing to call. Until the capability model
+(ADR-0006) and the intrinsic catalogue (ADR-0007) exist, the checkable form of steps
+1 and 3 is "returns the value the language's entry point produced, and the host reads
+it from the ABI". That is a smaller milestone, and it is achievable now — the
+conformance suite is the same shape.
 
 ## 7. Derivatives
 

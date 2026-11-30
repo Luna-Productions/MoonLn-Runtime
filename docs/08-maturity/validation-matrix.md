@@ -29,12 +29,14 @@ deleted rather than trusted.
 | `cargo run --locked -p doccheck` | Documentation links, anchors, tables, fences, requirement ids, ADR status, the repository map and crate coverage are consistent | A document links to a renamed heading; the map marks a deleted path `exists` | Linux |
 | `cargo test -p doccheck` | The checker's own parsers behave | The tree parser miscounts nesting depth | Linux |
 | `cargo test -p moonln-abi-types --test error_model_doc` | The status table in `error-model.md` names every code, its number and its failure class as the runtime does | A code is added to the header and the enum but not to the table — or classified differently in the table | Linux, macOS, Windows |
+| `cargo test -p moonln-core --test moir_doc` | The MoIR v0 specification's layout, opcode, mnemonic, limit and worked-example tables are what the code produces | An opcode is renamed in `Op::mnemonic` and not in the document, or the example's hex drifts from `encode` | Linux, macOS, Windows |
+| `cargo test -p moonln-core --test vectors` | Every published conformance vector produces the outcome a front-end is told to expect | A row is added with the wrong expected value, or the runtime changes behaviour a published row depends on | Linux, macOS, Windows |
 | `cargo build --locked -p moonln-abi --release` | The ABI library builds with the pinned toolchain | A `#[no_mangle]` signature stops matching the header | Linux, macOS, Windows |
 | `cargo run --locked -p archcheck -- --lib ...` | Layers, cycles, external dependencies, `unsafe` allow-list, header/library/baseline symbol equality, `DllImport` targets | A crate depends upward; an export is missing from the baseline | Linux |
 | `cargo test -p archcheck` | The checker's rules are correct in isolation | A new rule reports a false positive | Linux |
 | `cc -std=c11 -Wall -Wextra -Wpedantic -Werror -fsyntax-only` on `abi_smoke.c` | The header is valid C11 with no warnings | A declaration uses a C++ keyword or an unnamed bitfield | Linux |
 | `c++ -std=c++17 ... -fsyntax-only` on `abi_smoke.c` | The same header is valid C++17 | A field named `class` is added | Linux |
-| `abi_call.c` linked against the release library | The C ABI works end to end: 100 assertions over lifecycle, handles, traps, diagnostics | A status code changes meaning | Linux |
+| `abi_call.c` linked against the release library | The C ABI works end to end: 154 assertions over lifecycle, handles, traps, diagnostics | A status code changes meaning | Linux |
 | `abi_call_cpp.cpp` linked against the release library | The same contract from C++: 10 assertions | The header's linkage specification breaks | Linux |
 | `dotnet build` (netstandard2.0 + net8.0) | The binding compiles against both targets | A `SafeHandle` override is removed | Linux |
 | `dotnet run` on `MoonLn.Runtime.Tests` | 117 assertions over the binding, with codes and names parsed from the header | The header and the binding drift | Linux |
