@@ -263,7 +263,9 @@ moonln_status_t moonln_context_destroy(moonln_context_t *context);
  * leaves no trace and cannot be run by accident.
  *
  * Errors: MOONLN_E_INVALID_ARGUMENT when out_module is NULL, or when bytes is
- *         NULL and len is non-zero; MOONLN_E_VERIFY when the image is malformed
+ *         NULL and len is non-zero; MOONLN_E_PANIC when the Context is poisoned
+ *         (every entry point that touches guest state refuses a poisoned
+ *         Context); MOONLN_E_VERIFY when the image is malformed
  *         or fails verification (read moonln_context_diagnostic for the offset);
  *         MOONLN_E_BUDGET_EXCEEDED when the image exceeds the module size limit.
  *
@@ -277,8 +279,9 @@ moonln_status_t moonln_module_load(moonln_context_t *context,
 /*
  * Unloads a module and invalidates its handle.
  *
- * Errors: MOONLN_E_INVALID_ARGUMENT when context is NULL; MOONLN_E_STALE_HANDLE
- *         when the handle does not name a live module in this Context.
+ * Errors: MOONLN_E_INVALID_ARGUMENT when context is NULL; MOONLN_E_PANIC when
+ *         the Context is poisoned; MOONLN_E_STALE_HANDLE when the handle does
+ *         not name a live module in this Context.
  *
  * Thread safety: context-affine.
  */
@@ -310,6 +313,9 @@ moonln_status_t moonln_module_run(moonln_context_t *context,
  * more; a larger value is accepted and the trailing bytes are left untouched, so
  * a host built against a newer minor version keeps working. When no operation has
  * failed the diagnostic is all zero with code MOONLN_OK.
+ *
+ * This call is legal on a poisoned Context: it is how the host learns why the
+ * Context was poisoned, so it is exempt from the MOONLN_E_PANIC refusal.
  *
  * Errors: MOONLN_E_INVALID_ARGUMENT when context or out is NULL, or when
  *         struct_size is smaller than sizeof(moonln_diagnostic_t).

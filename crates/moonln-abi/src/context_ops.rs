@@ -25,11 +25,37 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use moonln_abi_types::{Diagnostic, Handle, Status};
 use moonln_core::{Context, Error};
 
+/// Whether a poisoned Context may still be used.
+///
+/// Poisoning has exactly two exceptions, and naming them here keeps the rule in
+/// one place instead of in every entry point: a host must be able to read the
+/// diagnostic that explains the panic, and must be able to destroy the Context.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Poison {
+    /// Refuse the call with [`Status::PANIC`] (every operation on guest state).
+    Reject,
+    /// Run anyway (reading the diagnostic, which is how a poisoned Context
+    /// explains itself).
+    Allow,
+}
+
 /// Runs `body` against a live Context, converting a panic into [`Status::PANIC`].
 ///
 /// A panic poisons the Context: after one, the runtime's invariants are unknown,
 /// so the only honest answer is to tell the host to destroy it (ADR-0014 §4).
+///
+/// The poison check lives here, at the single choke point every entry point passes
+/// through, rather than in each operation. A new entry point therefore inherits
+/// the rule instead of having to remember it.
 fn with_context(context: *mut Context, body: impl FnOnce(&mut Context) -> Status) -> Status {
+    with_context_inner(context, Poison::Reject, body)
+}
+
+fn with_context_inner(
+    context: *mut Context,
+    poison: Poison,
+    body: impl FnOnce(&mut Context) -> Status,
+) -> Status {
     if context.is_null() {
         return Status::INVALID_ARGUMENT;
     }
@@ -37,6 +63,9 @@ fn with_context(context: *mut Context, body: impl FnOnce(&mut Context) -> Status
     // `moonln_context_create` that has not been destroyed. `&mut` is sound because
     // every operation here is context-affine.
     let context = unsafe { &mut *context };
+    if poison == Poison::Reject && context.is_poisoned() {
+        return Status::PANIC;
+    }
     // SAFETY: `AssertUnwindSafe` is justified because a panicking body leaves the
     // Context poisoned and every later call rejects it, so no partial state is
     // observed through the ABI.
@@ -189,7 +218,7 @@ pub extern "C" fn moonln_context_diagnostic(context: *mut Context, out: *mut Dia
         return Status::INVALID_ARGUMENT;
     }
 
-    with_context(context, |context| {
+    with_context_inner(context, Poison::Allow, |context| {
         // SAFETY: `out` was checked non-null and large enough, and the contract
         // requires writable storage for a `moonln_diagnostic_t`. `ptr::write` does
         // not read the old contents, which may be uninitialised.
@@ -207,7 +236,7 @@ mod tests {
 
     use super::{
         moonln_context_create, moonln_context_destroy, moonln_context_diagnostic,
-        moonln_module_load, moonln_module_run, moonln_module_unload,
+        moonln_module_load, moonln_module_run, moonln_module_unload, with_context,
     };
 
     fn load(context: *mut moonln_core::Context, ops: &[Op]) -> (Status, Handle) {
@@ -384,6 +413,50 @@ mod tests {
         );
 
         assert_eq!(moonln_context_destroy(context), Status::OK);
+    }
+
+    /// The panic boundary is the one ABI guarantee that cannot be observed from
+    /// outside the crate without deliberately corrupting the runtime, so it is
+    /// tested here by panicking inside the containment helper on purpose. Without
+    /// this test the `catch_unwind` and the poisoning would only be exercised by a
+    /// real bug, which is exactly the wrong time to find out they do not work.
+    #[test]
+    fn a_panicking_body_is_contained_and_poisons_the_context() {
+        let mut context = moonln_core::Context::new();
+        let raw: *mut moonln_core::Context = &mut context;
+
+        let status = with_context(raw, |_| panic!("deliberate panic for the boundary test"));
+        assert_eq!(
+            status,
+            Status::PANIC,
+            "the panic must not unwind past the ABI"
+        );
+
+        assert!(
+            context.is_poisoned(),
+            "a contained panic must leave the context unusable"
+        );
+
+        // Every later call is rejected, and none of them can resurrect it.
+        assert_eq!(with_context(raw, |_| Status::OK), Status::PANIC);
+        let image = encode(&[Op::Const(1), Op::Ret]);
+        let mut handle = Handle::default();
+        assert_eq!(
+            moonln_module_load(raw, image.as_ptr(), image.len(), &mut handle),
+            Status::PANIC,
+            "a poisoned context must refuse guest code"
+        );
+
+        // The host can still read why: the diagnostic is how a poisoned context
+        // explains itself, so it must survive poisoning.
+        let mut diagnostic = Diagnostic::new();
+        assert_eq!(
+            moonln_context_diagnostic(raw, &mut diagnostic),
+            Status::OK,
+            "reading the diagnostic must stay possible after a panic"
+        );
+        assert_eq!(diagnostic.code, Status::PANIC);
+        assert!(!diagnostic.message.is_empty());
     }
 
     #[test]

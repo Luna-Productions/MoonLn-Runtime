@@ -153,11 +153,13 @@ runtime defect.
 | Never unwinds into the host | `catch_unwind` at every `extern "C"` entry (`ADR-0004` A5). |
 | Never aborts the host process | The panic payload is discarded; the code is returned. |
 | Always `MOONLN_E_PANIC` | No other code may represent a caught panic. |
-| Context is poisoned | The host must destroy it; the ABI offers no "reset". |
+| Context is poisoned | The host must destroy it; the ABI offers no "reset". Every entry point that touches guest state returns `MOONLN_E_PANIC` from then on, enforced at one choke point in `moonln-abi` rather than per function. Two calls remain legal: `moonln_context_diagnostic`, so the host can read why, and `moonln_context_destroy`. |
 | Reportable | The diagnostic carries the operation name and, in debug builds, the panic message. |
 
 A host that ignores `MOONLN_E_PANIC` and keeps calling into the poisoned Context
-is in undefined-behaviour territory, exactly as if it had used a freed pointer.
+gets `MOONLN_E_PANIC` back rather than undefined behaviour: the check is made before
+the Context is touched. The context is still dead — the refusal protects the host from
+the consequence of its mistake, not the Context from the panic that caused it.
 
 ## 7. Budgets and cancellation
 
