@@ -39,7 +39,7 @@ What exists, and is checkable rather than described:
   `crates/moonln-abi`) with formatting, lints and tests enforced;
 * `moonln-core`: the Context, a generation-checked handle table, the MoIR v0
   decoder, a five-rule verifier and a stack interpreter with checked arithmetic
-  and a step budget — 46 unit tests and four integration suites, including 5 000
+  and a step budget — 49 unit tests and seven integration suites, including 5 000
   mutated module images that must never panic the runtime;
 * nine implemented C ABI functions, which a C program links against and calls
   ([`ffi/tests/abi_call.c`](ffi/tests/abi_call.c), 100 checks) — the header

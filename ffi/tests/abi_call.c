@@ -15,6 +15,7 @@
  *      -o /tmp/abi_call && /tmp/abi_call
  */
 
+#include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -373,6 +374,232 @@ static void test_slice_rejects_null_arguments(void)
     CHECK(moonln_context_destroy(context) == MOONLN_OK);
 }
 
+/*
+ * The mistakes a host can make that the runtime must survive: an impossible
+ * length, a failed load, a handle used after unload, and a handle carried between
+ * contexts. None of them may crash, corrupt the Context or write a caller's
+ * output on failure.
+ */
+static void test_slice_host_mistakes(void)
+{
+    module_builder builder;
+    moonln_context_t *first;
+    moonln_context_t *second;
+    moonln_handle_t module;
+    moonln_handle_t other;
+    moonln_handle_t untouched;
+    moonln_diagnostic_t diagnostic;
+    int64_t value = -1;
+
+    builder_init(&builder);
+    builder_const(&builder, 1);
+    builder_op(&builder, OP_RET);
+    builder_finish(&builder);
+
+    first = new_context();
+    second = new_context();
+
+    /* An impossible length is a quota failure, decided before the bytes are read.
+     * The handle must not be written: a host that ignores the status would
+     * otherwise run whatever was in its uninitialised variable. */
+    untouched.index = 0xDEADBEEFu;
+    untouched.generation = 0xDEADBEEFu;
+    module = untouched;
+    CHECK(moonln_module_load(first, builder.bytes, SIZE_MAX, &module) ==
+          MOONLN_E_BUDGET_EXCEEDED);
+    CHECK(module.index == untouched.index);
+    CHECK(module.generation == untouched.generation);
+    CHECK(moonln_module_load(first, builder.bytes,
+                             (size_t)1048576 + 1, &module) ==
+          MOONLN_E_BUDGET_EXCEEDED);
+    CHECK(module.index == untouched.index);
+
+    /* A rejected image writes nothing either. */
+    builder_init(&builder);
+    builder_const(&builder, 1);
+    builder_const(&builder, 2);
+    builder_op(&builder, OP_ADD);
+    builder_finish(&builder);
+    module = untouched;
+    CHECK(moonln_module_load(first, builder.bytes, builder.len, &module) ==
+          MOONLN_E_VERIFY);
+    CHECK(module.index == untouched.index);
+    CHECK(module.generation == untouched.generation);
+
+    /* Two loads of the same image are two modules; unloading one leaves the other. */
+    builder_init(&builder);
+    builder_const(&builder, 6);
+    builder_const(&builder, 7);
+    builder_op(&builder, OP_MUL);
+    builder_op(&builder, OP_RET);
+    builder_finish(&builder);
+    CHECK(moonln_module_load(first, builder.bytes, builder.len, &module) ==
+          MOONLN_OK);
+    CHECK(moonln_module_load(first, builder.bytes, builder.len, &other) ==
+          MOONLN_OK);
+    CHECK(!(module.index == other.index &&
+            module.generation == other.generation));
+    CHECK(moonln_module_unload(first, module) == MOONLN_OK);
+    CHECK(moonln_module_run(first, module, &value) == MOONLN_E_STALE_HANDLE);
+    value = -1;
+    CHECK(moonln_module_run(first, other, &value) == MOONLN_OK);
+    CHECK(value == 42);
+    /* Running twice is allowed and gives the same answer: a module holds no state. */
+    CHECK(moonln_module_run(first, other, &value) == MOONLN_OK);
+    CHECK(value == 42);
+
+    /* A handle is scoped to its Context: {index, generation} carries no context
+     * tag, so a handle from one Context can name a *different* module in another.
+     * Every Context issues {0, 1} for its first module and {1, 1} for its second,
+     * so `other` - which is {1, 1} in `first` - names whatever is second in
+     * `second`. The runtime cannot detect this; it is a host error. Recorded here
+     * so the behaviour is documented by a test rather than discovered later. */
+    CHECK(moonln_module_load(second, builder.bytes, builder.len, &module) ==
+          MOONLN_OK);
+    builder_init(&builder);
+    builder_const(&builder, 5);
+    builder_op(&builder, OP_RET);
+    builder_finish(&builder);
+    CHECK(moonln_module_load(second, builder.bytes, builder.len, &module) ==
+          MOONLN_OK);
+    value = -1;
+    CHECK(moonln_module_run(second, other, &value) == MOONLN_OK);
+    CHECK(value == 5);
+
+    /* A struct larger than this build knows is accepted: the host may be newer. */
+    memset(&diagnostic, 0, sizeof diagnostic);
+    diagnostic.struct_size = UINT32_MAX;
+    CHECK(moonln_context_diagnostic(first, &diagnostic) == MOONLN_OK);
+
+    CHECK(moonln_context_destroy(first) == MOONLN_OK);
+    CHECK(moonln_context_destroy(second) == MOONLN_OK);
+}
+
+/* --------------------------------------------------------------- threads --- */
+
+/*
+ * The ABI documents a Context as usable from any thread but not concurrently. The
+ * two halves are different claims: "any thread" is checked here by handing a live
+ * Context to a worker, and "not concurrently" is a rule the host must keep (the
+ * runtime cannot police it without a lock it deliberately does not have).
+ */
+struct worker_job {
+    moonln_context_t *context;
+    moonln_handle_t module;
+    int64_t value;
+    moonln_status_t run_status;
+    moonln_status_t unload_status;
+};
+
+static void *run_on_worker(void *argument)
+{
+    struct worker_job *job = argument;
+
+    job->run_status = moonln_module_run(job->context, job->module, &job->value);
+    job->unload_status = moonln_module_unload(job->context, job->module);
+    return NULL;
+}
+
+static void test_context_migrates_between_threads(void)
+{
+    module_builder builder;
+    moonln_context_t *context;
+    moonln_handle_t module;
+    struct worker_job job;
+    pthread_t thread;
+
+    builder_init(&builder);
+    builder_const(&builder, 6);
+    builder_const(&builder, 7);
+    builder_op(&builder, OP_MUL);
+    builder_op(&builder, OP_RET);
+    builder_finish(&builder);
+
+    context = new_context();
+    CHECK(moonln_module_load(context, builder.bytes, builder.len, &module) ==
+          MOONLN_OK);
+
+    memset(&job, 0, sizeof job);
+    job.context = context;
+    job.module = module;
+    job.value = -1;
+    CHECK(pthread_create(&thread, NULL, run_on_worker, &job) == 0);
+    CHECK(pthread_join(thread, NULL) == 0);
+
+    CHECK(job.run_status == MOONLN_OK);
+    CHECK(job.value == 42);
+    CHECK(job.unload_status == MOONLN_OK);
+
+    /* The Context itself is still owned by this thread and still works. */
+    CHECK(moonln_module_load(context, builder.bytes, builder.len, &module) ==
+          MOONLN_OK);
+    CHECK(moonln_module_run(context, module, &job.value) == MOONLN_OK);
+    CHECK(job.value == 42);
+    CHECK(moonln_context_destroy(context) == MOONLN_OK);
+}
+
+struct parallel_job {
+    int worker;
+    int failures;
+};
+
+static void *run_in_parallel(void *argument)
+{
+    struct parallel_job *job = argument;
+    module_builder builder;
+    moonln_context_t *context;
+    moonln_handle_t module;
+    int64_t value = -1;
+    int round;
+
+    builder_init(&builder);
+    builder_const(&builder, job->worker + 1);
+    builder_const(&builder, 3);
+    builder_op(&builder, OP_MUL);
+    builder_op(&builder, OP_RET);
+    builder_finish(&builder);
+
+    for (round = 0; round < 200; round++) {
+        context = NULL;
+        if (moonln_context_create(&context) != MOONLN_OK) {
+            job->failures++;
+            continue;
+        }
+        if (moonln_module_load(context, builder.bytes, builder.len, &module) !=
+            MOONLN_OK) {
+            job->failures++;
+        } else if (moonln_module_run(context, module, &value) != MOONLN_OK ||
+                   value != (int64_t)(job->worker + 1) * 3) {
+            job->failures++;
+        } else if (moonln_module_unload(context, module) != MOONLN_OK) {
+            job->failures++;
+        }
+        if (moonln_context_destroy(context) != MOONLN_OK) {
+            job->failures++;
+        }
+    }
+    return NULL;
+}
+
+static void test_independent_contexts_run_in_parallel(void)
+{
+    enum { k_workers = 4 };
+    struct parallel_job jobs[k_workers];
+    pthread_t threads[k_workers];
+    int worker;
+
+    memset(jobs, 0, sizeof jobs);
+    for (worker = 0; worker < k_workers; worker++) {
+        jobs[worker].worker = worker;
+        CHECK(pthread_create(&threads[worker], NULL, run_in_parallel,
+                             &jobs[worker]) == 0);
+    }
+    for (worker = 0; worker < k_workers; worker++) {
+        CHECK(pthread_join(threads[worker], NULL) == 0);
+        CHECK(jobs[worker].failures == 0);
+    }
+}
+
 int main(void)
 {
     test_version();
@@ -388,6 +615,9 @@ int main(void)
     test_slice_trap_leaves_the_context_usable();
     test_slice_stale_handle();
     test_slice_rejects_null_arguments();
+    test_slice_host_mistakes();
+    test_context_migrates_between_threads();
+    test_independent_contexts_run_in_parallel();
 
     printf("abi_call: %d checks, %d failure(s)\n", checks, failures);
     return failures == 0 ? 0 : 1;

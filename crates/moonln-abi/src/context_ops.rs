@@ -23,7 +23,7 @@ use core::ptr;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use moonln_abi_types::{Diagnostic, Handle, Status};
-use moonln_core::{Context, Error};
+use moonln_core::{Context, Error, MAX_MODULE_BYTES};
 
 /// Whether a poisoned Context may still be used.
 ///
@@ -138,6 +138,25 @@ pub extern "C" fn moonln_module_load(
     if out_module.is_null() || (bytes.is_null() && len > 0) {
         return Status::INVALID_ARGUMENT;
     }
+    // The length is rejected before the slice exists, not after. `from_raw_parts`
+    // requires a range valid for reads, so a host that passes a stale or impossible
+    // length would be depending on the runtime to detect it *after* forming a slice
+    // that is already unsound. The limit is the decoder's, and exceeding it is the
+    // quota failure the header documents.
+    if len > MAX_MODULE_BYTES {
+        // Through `with_context` so the failure is recorded: a host reads the
+        // diagnostic after a failed call, and a status with no explanation behind it
+        // is a status the host has to guess at. A poisoned Context still answers
+        // `PANIC` and keeps the diagnostic that explains the poisoning.
+        return with_context(context, |context| {
+            context
+                .record(Error::new(
+                    Status::BUDGET_EXCEEDED,
+                    format!("module is {len} bytes, limit is {MAX_MODULE_BYTES}"),
+                ))
+                .status
+        });
+    }
     let image: &[u8] = if len == 0 {
         &[]
     } else {
@@ -158,6 +177,12 @@ pub extern "C" fn moonln_module_load(
 }
 
 /// Unloads a module and invalidates its handle.
+///
+/// A handle is scoped to the Context that issued it and is not globally unique: the
+/// first module of every Context is `{index: 0, generation: 1}`. Passing a handle
+/// from another Context is a host error that this function can only detect when the
+/// index or generation happens not to collide, so a host that owns several Contexts
+/// must keep their handles apart. The same applies to [`moonln_module_run`].
 ///
 /// # Safety
 ///
@@ -457,6 +482,99 @@ mod tests {
         );
         assert_eq!(diagnostic.code, Status::PANIC);
         assert!(!diagnostic.message.is_empty());
+    }
+
+    #[test]
+    fn an_impossible_length_is_rejected_before_the_slice_exists() {
+        // `usize::MAX` would make `from_raw_parts` unsound if it were formed first;
+        // the check must come before. Under Miri this test fails loudly if the order
+        // regresses, because the slice construction itself is diagnosed.
+        let mut context: *mut moonln_core::Context = ptr::null_mut();
+        assert_eq!(moonln_context_create(&mut context), Status::OK);
+
+        let image = encode(&[Op::Const(1), Op::Ret]);
+        let mut handle = Handle::default();
+        assert_eq!(
+            moonln_module_load(context, image.as_ptr(), usize::MAX, &mut handle),
+            Status::BUDGET_EXCEEDED
+        );
+        assert_eq!(
+            handle,
+            Handle::default(),
+            "a rejected load must not write the caller's handle"
+        );
+
+        // One byte past the documented limit is enough; the check is not a
+        // heuristic.
+        assert_eq!(
+            moonln_module_load(
+                context,
+                image.as_ptr(),
+                moonln_core::MAX_MODULE_BYTES + 1,
+                &mut handle
+            ),
+            Status::BUDGET_EXCEEDED
+        );
+
+        // The failure is recorded, not just returned: the diagnostic is where a host
+        // looks for the reason.
+        let mut diagnostic = Diagnostic::new();
+        assert_eq!(
+            moonln_context_diagnostic(context, &mut diagnostic),
+            Status::OK
+        );
+        assert_eq!(diagnostic.code, Status::BUDGET_EXCEEDED);
+        assert!(diagnostic.message_len > 0);
+
+        assert_eq!(moonln_context_destroy(context), Status::OK);
+    }
+
+    #[test]
+    fn a_handle_is_scoped_to_its_context() {
+        // Handles are `{index, generation}` with no context tag, so the first module
+        // of two contexts has the same handle. This test records the consequence
+        // rather than leaving it to be discovered: a host that mixes handles across
+        // contexts gets another Context's module, not a rejection.
+        let mut first: *mut moonln_core::Context = ptr::null_mut();
+        let mut second: *mut moonln_core::Context = ptr::null_mut();
+        assert_eq!(moonln_context_create(&mut first), Status::OK);
+        assert_eq!(moonln_context_create(&mut second), Status::OK);
+
+        let (status, a) = load(first, &[Op::Const(1), Op::Ret]);
+        assert_eq!(status, Status::OK);
+        let (status, b) = load(second, &[Op::Const(2), Op::Ret]);
+        assert_eq!(status, Status::OK);
+        assert_eq!(a, b, "the handles collide by construction");
+
+        let mut value: i64 = 0;
+        assert_eq!(moonln_module_run(second, a, &mut value), Status::OK);
+        assert_eq!(
+            value, 2,
+            "the foreign handle ran the second context's module"
+        );
+
+        assert_eq!(moonln_context_destroy(first), Status::OK);
+        assert_eq!(moonln_context_destroy(second), Status::OK);
+    }
+
+    #[test]
+    fn a_failed_load_leaves_the_handle_untouched() {
+        let mut context: *mut moonln_core::Context = ptr::null_mut();
+        assert_eq!(moonln_context_create(&mut context), Status::OK);
+
+        let mut handle = Handle {
+            index: 7,
+            generation: 9,
+        };
+        let image = encode(&[Op::Const(1), Op::Const(2), Op::Add]);
+        assert_eq!(
+            moonln_module_load(context, image.as_ptr(), image.len(), &mut handle),
+            Status::VERIFY
+        );
+        assert_eq!(handle.index, 7);
+        assert_eq!(handle.generation, 9);
+
+        assert_eq!(moonln_context_destroy(context), Status::OK);
     }
 
     #[test]

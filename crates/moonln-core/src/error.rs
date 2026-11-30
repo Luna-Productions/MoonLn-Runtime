@@ -100,6 +100,35 @@ mod tests {
     }
 
     #[test]
+    fn the_message_capacity_is_exact() {
+        // 512 bytes fit; 513 do not, and the length field must say 512 either way.
+        let fitting = "x".repeat(DIAGNOSTIC_MESSAGE_CAP);
+        let diagnostic = Error::verify(0, fitting).to_diagnostic();
+        assert_eq!(diagnostic.message_len as usize, DIAGNOSTIC_MESSAGE_CAP);
+        assert_eq!(
+            &diagnostic.message[..DIAGNOSTIC_MESSAGE_CAP],
+            "x".repeat(DIAGNOSTIC_MESSAGE_CAP).as_bytes()
+        );
+
+        let overflowing = "x".repeat(DIAGNOSTIC_MESSAGE_CAP + 1);
+        let diagnostic = Error::verify(0, overflowing).to_diagnostic();
+        assert_eq!(diagnostic.message_len as usize, DIAGNOSTIC_MESSAGE_CAP);
+    }
+
+    #[test]
+    fn a_multibyte_character_straddling_the_capacity_is_dropped_whole() {
+        // 511 ASCII bytes then a two-byte character: the character would be split at
+        // 512, so the message stops at 511 and stays valid UTF-8.
+        let mut message = "x".repeat(DIAGNOSTIC_MESSAGE_CAP - 1);
+        message.push('é');
+        let diagnostic = Error::verify(0, message).to_diagnostic();
+        assert_eq!(diagnostic.message_len as usize, DIAGNOSTIC_MESSAGE_CAP - 1);
+        assert!(
+            core::str::from_utf8(&diagnostic.message[..diagnostic.message_len as usize]).is_ok()
+        );
+    }
+
+    #[test]
     fn long_messages_are_truncated_at_a_char_boundary() {
         // 400 bytes of two-byte characters: 200 characters, 400 bytes. Truncating
         // at an odd offset would split a character and produce invalid UTF-8.

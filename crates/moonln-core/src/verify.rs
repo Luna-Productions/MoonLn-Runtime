@@ -86,8 +86,12 @@ pub fn verify(program: &Program) -> Result<(), Error> {
     // own end.
     match program.instrs.last() {
         Some(instr) if instr.op == Op::Ret => Ok(()),
+        // Point at the instruction that should have been `ret`, not one byte past
+        // it: for a 9-byte `const` the next byte is inside its operand, and for a
+        // 1-byte op it is past the end of the module. Either would send a reader to
+        // a byte that does not mean anything.
         Some(instr) => Err(Error::verify(
-            u64::from(instr.offset) + 1,
+            u64::from(instr.offset),
             "program does not end with ret",
         )),
         None => Err(Error::verify(0, "program has no instructions")),
@@ -145,6 +149,19 @@ mod tests {
         assert!(reject(&[Op::Const(1), Op::Ret, Op::Const(2), Op::Ret])
             .contains("ret must be the last instruction"));
         assert!(reject(&[Op::Const(1), Op::Const(2), Op::Add]).contains("does not end with ret"));
+    }
+
+    #[test]
+    fn a_missing_ret_is_reported_at_the_instruction_that_is_not_ret() {
+        // Not past it: the offending instruction is the last one, and pointing one
+        // byte later lands inside a `const` operand or beyond the module.
+        let missing_ret = program(&[Op::Const(1), Op::Const(2)]);
+        let error = verify(&missing_ret).expect_err("rejected");
+        assert_eq!(error.ir_offset, u64::from(missing_ret.instrs[1].offset));
+
+        let ends_in_add = program(&[Op::Const(1), Op::Const(2), Op::Add]);
+        let error = verify(&ends_in_add).expect_err("rejected");
+        assert_eq!(error.ir_offset, u64::from(ends_in_add.instrs[2].offset));
     }
 
     #[test]

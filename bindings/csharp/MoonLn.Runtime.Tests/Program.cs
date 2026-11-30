@@ -50,6 +50,7 @@ namespace MoonLn.Tests
             CheckDiagnosticLayout();
             CheckStatusClasses();
             CheckSlice();
+            CheckHostMistakes();
 
             Console.WriteLine($"csharp binding: {_checks} checks, {_failures} failure(s)");
             return _failures == 0 ? 0 : 1;
@@ -367,6 +368,85 @@ namespace MoonLn.Tests
                 }
 
                 Check(stale, "an unloaded handle is reported as stale, not dereferenced");
+            }
+        }
+
+        /// <summary>
+        /// The host mistakes the binding must survive: a trap carrying its own
+        /// detail, a quota failure, a stale handle, and a module that is run twice.
+        /// </summary>
+        private static void CheckHostMistakes()
+        {
+            byte[] dividesByZero = new MoIrBuilder()
+                .Const(1).Const(0).Op(MoIrBuilder.Div).Op(MoIrBuilder.Ret).ToImage();
+            byte[] arithmetic = new MoIrBuilder()
+                .Const(6).Const(7).Op(MoIrBuilder.Mul).Op(MoIrBuilder.Ret).ToImage();
+
+            using (var context = MoonLnContext.Create())
+            {
+                MoonLnHandle bad = context.Load(dividesByZero);
+                MoonLnStatusException? trap = null;
+                try
+                {
+                    context.Run(bad);
+                }
+                catch (MoonLnStatusException exception)
+                {
+                    trap = exception;
+                }
+
+                Check(trap != null, "a trap surfaces as an exception");
+                if (trap != null)
+                {
+                    Check(trap.Status == MoonLnStatus.Trap, "the exception reports the trap status");
+                    Check(trap.IrOffset == 30, "the trap names the dividing instruction, not the module");
+                    Check(trap.DiagnosticMessage.Contains("division by zero"), "the trap carries the runtime message");
+                    Check(trap.FailureClass == MoonLnStatusClass.Guest, "a trap is a guest failure");
+                }
+
+                // A trap does not poison the context: a later load and run both work.
+                MoonLnHandle good = context.Load(arithmetic);
+                Check(context.Run(good) == 42, "a load after a trap succeeds");
+                Check(context.Diagnostic().Code == MoonLnStatus.Trap, "the successful run does not erase the trap");
+
+                // The same module may be run repeatedly and gives the same answer.
+                Check(context.Run(good) == 42, "a second run returns the same value");
+                Check(context.Run(good) == 42, "a third run returns the same value");
+
+                // Two loads of one image are two independent handles.
+                MoonLnHandle other = context.Load(arithmetic);
+                Check(!other.Equals(good), "two loads produce two handles");
+                context.Unload(good);
+                Check(context.Run(other) == 42, "unloading one handle leaves the other alive");
+
+                bool staleOnSecondUnload = false;
+                try
+                {
+                    context.Unload(good);
+                }
+                catch (MoonLnStatusException exception)
+                {
+                    staleOnSecondUnload = exception.Status == MoonLnStatus.StaleHandle;
+                }
+
+                Check(staleOnSecondUnload, "unloading twice reports a stale handle");
+
+                // An image over the documented size limit is a quota failure, which
+                // the binding reports as a status rather than an exception from the
+                // marshaller.
+                bool quota = false;
+                try
+                {
+                    context.Load(new byte[1048577]);
+                }
+                catch (MoonLnStatusException exception)
+                {
+                    quota = exception.Status == MoonLnStatus.BudgetExceeded;
+                }
+
+                Check(quota, "an oversized image is reported as a budget failure");
+                Check(context.Diagnostic().Code == MoonLnStatus.BudgetExceeded, "the quota failure is recorded");
+                Check(context.Run(other) == 42, "the context still works after a rejected image");
             }
         }
 

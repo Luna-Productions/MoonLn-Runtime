@@ -15,7 +15,15 @@ use crate::error::Error;
 use crate::moir::{Op, Program};
 
 /// Steps a module may execute before the budget is exhausted.
-pub const DEFAULT_STEP_BUDGET: u64 = 1_000_000;
+///
+/// One step per byte of the largest legal image. Every instruction occupies at least
+/// one byte, so no legal module can contain more instructions than this: the default
+/// budget therefore cannot refuse a verified v0 module, and a `BUDGET_EXCEEDED` from
+/// [`run`] with the default means the program was not verified, not that a legal
+/// module was too long. The limit is kept as an explicit number rather than derived
+/// at run time so that adding loops later changes the budget's meaning, not its
+/// value, and that change has to be argued in the specification.
+pub const DEFAULT_STEP_BUDGET: u64 = crate::MAX_MODULE_BYTES as u64;
 
 /// Runs a verified program and returns its result.
 ///

@@ -54,9 +54,9 @@ number would hide exactly what a reader needs.
 
 | Component | Status | Evidence |
 | --- | --- | --- |
-| Context lifecycle | Implemented and tested | `crates/moonln-core/src/context.rs`; `crates/moonln-core/tests/threading.rs`; ABI `moonln_context_create/destroy`, with 20 tests in `crates/moonln-abi` |
+| Context lifecycle | Implemented and tested | `crates/moonln-core/src/context.rs`; `crates/moonln-core/tests/threading.rs`; ABI `moonln_context_create/destroy`, with 27 tests in `crates/moonln-abi` |
 | Generation-checked handle table | Implemented and tested | `crates/moonln-core/src/handles.rs`; stale-handle tests; `tests/corpus.rs` rejected-module case |
-| MoIR v0 decoder | Implemented and tested | `crates/moonln-core/src/moir.rs`; 23-file corpus in `crates/moonln-core/tests/corpus/`; `tests/properties.rs` round-trip |
+| MoIR v0 decoder | Implemented and tested | `crates/moonln-core/src/moir.rs`; 26-file corpus in `crates/moonln-core/tests/corpus/`; `tests/properties.rs` round-trip |
 | Verifier, five rules | Implemented and tested | `crates/moonln-core/src/verify.rs`; one rejection test per rule; `tests/mutation.rs` (5 000 mutations, 2 000 random images) |
 | Interpreter, eight opcodes | Implemented and tested | `crates/moonln-core/src/interp.rs`; checked arithmetic, step budget; `tests/properties.rs` (2 000 verified programs, determinism asserted) |
 | Execution limits | Implemented and tested | `MAX_STACK` 256, `MAX_MODULE_BYTES` 1 MiB, default budget 10^6; `bad_stack_overflow.moir`, `bad_count_u32_max.moir` in the corpus |
@@ -103,14 +103,14 @@ owner's to make.
 | Unit tests | Implemented and tested | 21 (`moonln-abi-types`) plus 3 documentation conformance tests, 46 (`moonln-core`), 20 (`moonln-abi`), 13 (`moonln-cli`), 27 (`archcheck`), 11 (`doccheck`) |
 | Integration tests | Implemented and tested | `crates/moonln-cli/tests/cli.rs` runs the real binary and checks exit codes and streams |
 | Conformance tests (C, C++, C#) | Implemented and tested | `ffi/tests/abi_call.c` (100 checks), `abi_call_cpp.cpp` (10), `bindings/csharp/MoonLn.Runtime.Tests` (99) |
-| Regression corpus | Implemented and tested | `crates/moonln-core/tests/corpus/` (23 files, outcome encoded in the name) |
+| Regression corpus | Implemented and tested | `crates/moonln-core/tests/corpus/` (26 files, outcome encoded in the name) |
 | Mutation and random-input testing | Implemented and tested | `crates/moonln-core/tests/mutation.rs` |
 | Property-based tests | Implemented and tested | `crates/moonln-core/tests/properties.rs` (hand-rolled, no dependency) |
 | Concurrency tests | Implemented and tested | `crates/moonln-core/tests/threading.rs` |
 | Panic-boundary tests | Implemented and tested | `context_ops::tests::a_panicking_body_is_contained_and_poisons_the_context` |
 | Coverage-guided fuzzing (`cargo-fuzz`) | Not investigated | Run once outside the repository: 16.7 million executions in 91 s, 0 crashes (`G-14`); no committed target, because it needs a nightly toolchain and a dev-dependency decision |
 | Persistent fuzz corpus | Implemented and tested | The same corpus, which is what a fuzzer seeds from; not yet fed by a fuzzer |
-| Miri | Not investigated | Run once outside CI: `moonln-abi` (20 tests) and `moonln-abi-types` (22) pass under Miri with no undefined behaviour (`G-15`); not scheduled, so not a gate |
+| Miri | Not investigated | Run outside CI: `moonln-abi` (27 tests) and `moonln-abi-types` (25) pass under Miri with no undefined behaviour, and the C conformance program passes under AddressSanitizer (`G-15`); neither is scheduled, so neither is a gate |
 | AddressSanitizer and native sanitizers | Not investigated | No nightly run; the C conformance programs are not built with sanitizers |
 | Coverage measurement | Not investigated | No `cargo-llvm-cov` or equivalent; "tested" is asserted by presence, not by line coverage |
 | Differential testing between engines | Not applicable | One engine exists; meaningful once AOT lands |
@@ -198,7 +198,7 @@ decision is `O-11`'s.
 | Dependency graph size | Implemented and tested | Zero third-party crates in the workspace; `Cargo.lock` committed and enforced with `--locked` |
 | Unsafe code review | Implemented and tested | `unsafe_code = "deny"` workspace lint; `archcheck` allow-list (`moonln-abi` only) plus a mandatory `SAFETY:` comment |
 | FFI boundary validation | Implemented and tested | Every pointer checked for null; `struct_size` minimums; out-parameters written only on success |
-| Module verifier robustness | Implemented and tested | Five rules, 23-file corpus, 5 000 mutations, 2 000 random images, no panic |
+| Module verifier robustness | Implemented and tested | Five rules, 26-file corpus, 5 000 mutations, 2 000 random images, no panic |
 | Resource-exhaustion protection | Implemented and tested | 1 MiB image quota, 256-slot stack, step budget; `bad_count_u32_max.moir` |
 | Untrusted-module handling | Implemented and tested | Verification precedes table insertion; a rejected module leaves no trace |
 | Capability model | Specified, not implemented | ADR-0006 is planned; nothing exists |

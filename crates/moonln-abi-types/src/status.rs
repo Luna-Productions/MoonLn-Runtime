@@ -16,7 +16,10 @@ pub struct Status(i32);
 impl Status {
     /// Success.
     pub const OK: Self = Self(0);
-    /// A caller-side mistake: null pointer, wrong `struct_size`, foreign handle.
+    /// A caller-side mistake: null pointer, wrong `struct_size`, a length that
+    /// cannot be read. A handle that names nothing is
+    /// [`Status::STALE_HANDLE`], and a handle from another Context cannot be
+    /// detected at all — see the ABI documentation on `moonln_module_run`.
     pub const INVALID_ARGUMENT: Self = Self(1);
     /// Host and runtime disagree on the ABI major version.
     pub const ABI_MISMATCH: Self = Self(2);

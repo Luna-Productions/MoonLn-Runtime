@@ -61,10 +61,14 @@ second; for binary operations `b` is the right operand.
 | `0x02` | `add` | opcode (1 byte) | `a b → a+b` | overflow |
 | `0x03` | `sub` | opcode | `a b → a-b` | overflow |
 | `0x04` | `mul` | opcode | `a b → a*b` | overflow |
-| `0x05` | `div` | opcode | `a b → a/b` | division by zero, `i64::MIN / -1` |
+| `0x05` | `div` | opcode | `a b → a/b` (truncates toward zero) | division by zero, `i64::MIN / -1` |
 | `0x06` | `dup` | opcode | `a → a a` | never |
 | `0x07` | `drop` | opcode | `a →` | never |
 | `0x08` | `ret` | opcode | `a →` (ends the module with `a`) | never |
+
+`div` truncates toward zero, as Rust and C99 do, so `-7 2 div` is `-3`, not `-4`.
+Whether that is the right rule for Luna Script is a language decision; the runtime's
+job is to state its own rule and keep it.
 
 Arithmetic is checked, not wrapping. Overflow, division by zero and
 `i64::MIN / -1` are traps with a diagnostic pointing at the instruction; they are
@@ -104,7 +108,14 @@ runs once, returns one value, and is done.
 | --- | --- | --- |
 | Largest module image | 1 MiB | `MAX_MODULE_BYTES` |
 | Deepest operand stack | 256 values | `MAX_STACK` |
-| Steps per run (default) | 1 000 000 | `DEFAULT_STEP_BUDGET` |
+| Steps per run (default) | 1 048 576 | `DEFAULT_STEP_BUDGET` |
+
+The default budget is one step per byte of the largest legal image. Every
+instruction occupies at least one byte, so no image that passes verification can
+need more steps than this: a verified v0 module always runs to completion under the
+default budget, and `MOONLN_E_BUDGET_EXCEEDED` from a verified module is not
+reachable in v0. The two quotas are chosen together for that reason — a budget below
+the largest possible instruction count would let a host load a module it cannot run.
 
 The step budget is what makes a module's cost bounded even without loops: v0
 cannot loop, but the budget and the counter are already in place, because the

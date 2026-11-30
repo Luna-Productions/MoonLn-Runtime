@@ -106,7 +106,7 @@ review — adding a baseline line with no matching export fails with
 `tests/mutation.rs` generated inputs, but a defect found by review or by hand had
 nowhere to live: it became a bespoke test function or nothing.
 
-Fixed: `crates/moonln-core/tests/corpus/` holds 23 module images, the expected
+Fixed: `crates/moonln-core/tests/corpus/` holds 26 module images, the expected
 outcome encoded in the name (`ok_`, `trap_`, `bad_`), and
 `crates/moonln-core/tests/corpus.rs` asserts each one. The same files are the seed
 for the fuzzer in `G-14`.
@@ -225,6 +225,61 @@ sentence.
 Fixed in all three entries, with the MoIR entry now pointing at the specification
 rather than at the list of unwritten ADRs.
 
+### G-30 — `moonln_module_load` built a slice from an unbounded length (S1, fixed)
+
+`moonln_module_load(context, bytes, len, out)` created
+`core::slice::from_raw_parts(bytes, len)` and only then asked the decoder whether the
+image was too large. `from_raw_parts` requires the range to be valid for reads, so a
+host that passed a stale or nonsensical length — a bug, not an attack — reached
+undefined behaviour *before* any check could report it. Miri names it precisely:
+`constructing invalid value of type &[u8]: encountered invalid reference metadata:
+slice is bigger than largest supported object`.
+
+Fixed by rejecting `len > MAX_MODULE_BYTES` before the slice exists, returning the
+status the header already documents for an oversized image (`MOONLN_E_BUDGET_EXCEEDED`)
+and recording it in the diagnostic. `ffi/tests/abi_call.c` passes `SIZE_MAX` with a
+valid pointer; under Miri that test fails if the check is ever moved after the slice,
+and under AddressSanitizer the whole conformance program runs clean.
+
+The general lesson is in the entry point's own doc comment — "validate every argument
+before touching anything" — which this function broke for `len` while honouring it for
+the pointers.
+
+### G-31 — The default step budget was smaller than the largest legal module (S2, fixed)
+
+`DEFAULT_STEP_BUDGET` was 1 000 000 and `MAX_MODULE_BYTES` was 1 MiB. A module is
+allowed one byte per instruction, so the largest legal image can hold 1 048 564
+instructions: a host could load a module successfully and then be refused by the
+budget on every run, with no way to raise it through the ABI (only the CLI has
+`--budget`). v0 has no loops, so this was the *only* way a verified program could
+exhaust its budget — the quota could never be hit for the reason it exists.
+
+Fixed by setting the budget to one step per byte of the largest image (1 048 576) and
+stating the invariant in the specification: every verified v0 module runs to
+completion under the default budget. `tests/limits.rs` builds the worst case — an
+image of exactly `MAX_MODULE_BYTES` made almost entirely of one-byte instructions —
+and runs it with the default budget and with `steps − 1`.
+
+### G-32 — A foreign handle was documented as detected, and is not (S1, documented)
+
+The error model listed "handle from another Context" as a cause of
+`MOONLN_E_INVALID_ARGUMENT`, and the Rust doc comment repeated it. The runtime cannot
+detect it: a handle is `{index, generation}` with no context tag, so the first module
+of every Context is `{0, 1}`, and a handle carried between Contexts resolves to
+whatever occupies that slot — running another Context's module and returning `OK`.
+A host reading the table would conclude the runtime was protecting it. It was not.
+
+The false claim is removed from the error model, the Rust comment and the header, and
+the real behaviour is now recorded by tests in Rust, C and (indirectly) the binding,
+so it is a documented host error rather than an assumption.
+
+Open design question, for `ADR-0003` rather than for an implementer: whether a handle
+should carry a context tag (a few bits of `generation`, or a separate field) so the
+runtime can reject a foreign handle instead of resolving it. The struct is 8 bytes and
+the generation is opaque, so a tag costs nothing structurally; it costs a documented
+reduction in the generation space and an ABI note. Recommendation: do it before
+handles become public in Phase 2, not after.
+
 ## 2. Open gaps
 
 ### G-14 — No coverage-guided fuzzing in the repository (S2, partly closed)
@@ -280,8 +335,8 @@ above, and both crates that contain layout-sensitive or unsafe code pass:
 
 | Crate | Under Miri | Result |
 | --- | --- | --- |
-| `moonln-abi` | 20 tests | All pass, no undefined behaviour reported |
-| `moonln-abi-types` | 22 tests | All pass, no undefined behaviour reported |
+| `moonln-abi` | 27 tests | All pass, no undefined behaviour reported |
+| `moonln-abi-types` | 25 tests | All pass, no undefined behaviour reported |
 
 So the `unsafe` in the boundary is sound as far as the tests reach it. The remaining
 gap is that nothing re-runs Miri: a change to the pointer handling is checked by a
@@ -374,7 +429,7 @@ Milestone 2 item rather than a blocked one.
 
 ### G-23 — The .NET tests are a hand-written console harness (S3, open)
 
-`bindings/csharp/MoonLn.Runtime.Tests` is a `Program.cs` with 99 assertions and an
+`bindings/csharp/MoonLn.Runtime.Tests` is a `Program.cs` with 114 assertions and an
 exit code. It works, it is zero-dependency, and it reports one failure at a time
 rather than a test list.
 

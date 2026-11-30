@@ -53,7 +53,7 @@ not, the runtime has a bug (`R-03`, `R-15`).
 | Code | Value | Class | Meaning | Context after |
 | --- | --- | --- | --- | --- |
 | `MOONLN_OK` | 0 | — | Success. | unchanged |
-| `MOONLN_E_INVALID_ARGUMENT` | 1 | HOST | Null pointer, wrong `struct_size`, handle from another Context, malformed UTF-8. | usable, untouched |
+| `MOONLN_E_INVALID_ARGUMENT` | 1 | HOST | Null pointer, wrong `struct_size`, `bytes` NULL with a non-zero `len`, malformed UTF-8. | usable, untouched |
 | `MOONLN_E_ABI_MISMATCH` | 2 | HOST | Host and runtime disagree on the ABI major version. | not created |
 | `MOONLN_E_OUT_OF_MEMORY` | 3 | ENVIRONMENT | Heap quota or the OS refused memory. | usable, under pressure |
 | `MOONLN_E_VERIFY` | 4 | GUEST | Module failed verification; it was not loaded. | usable |
@@ -65,6 +65,13 @@ not, the runtime has a bug (`R-03`, `R-15`).
 | `MOONLN_E_CANCELLED` | 10 | ENVIRONMENT | The host cancelled the operation. | usable |
 | `MOONLN_E_PANIC` | 11 | RUNTIME | An internal panic was caught at the boundary. | **poisoned — destroy it** |
 | `MOONLN_E_STALE_HANDLE` | 12 | HOST | The handle's generation no longer matches; the object is gone. | usable |
+
+A handle from another Context is *not* in this table, because the runtime cannot
+detect it: a handle is `{index, generation}` with no context tag, so the first
+module of every Context is `{0, 1}` and a handle carried between Contexts names
+whatever occupies that slot there. That is a host error the ABI documents on
+`moonln_module_run` rather than a status code, and it is why handles must be kept
+with the Context that issued them.
 
 Rules that follow from the table:
 

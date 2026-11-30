@@ -110,6 +110,12 @@ typedef struct moonln_module moonln_module_t;
  * A generation-checked reference to a runtime object. 8 bytes, passed by value.
  * Resolved through the Context's handle table; a stale generation yields
  * MOONLN_E_STALE_HANDLE instead of a use-after-free.
+ *
+ * A handle is valid only in the Context that issued it. It carries no context
+ * tag, so the first module of every Context is {index 0, generation 1}: passing
+ * a handle to a different Context is a host error the runtime cannot detect, and
+ * it names that Context's module rather than failing. Keep handles with their
+ * Context.
  */
 typedef struct moonln_handle {
   uint32_t index;

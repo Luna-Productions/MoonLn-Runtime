@@ -20,7 +20,7 @@
 use core::ffi::c_char;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
-use moonln_abi_types::{AbiVersion, Status, ABI_MAJOR, ABI_MINOR, ABI_PATCH};
+use moonln_abi_types::{AbiVersion, FailureClass, Status, ABI_MAJOR, ABI_MINOR, ABI_PATCH};
 
 pub mod context_ops;
 
@@ -118,7 +118,8 @@ pub extern "C" fn moonln_status_name(code: Status) -> *const c_char {
 pub extern "C" fn moonln_status_class(code: Status) -> u32 {
     // Cannot panic: the mapping is a match over constants. The guard keeps the
     // ADR-0004 A5 promise uniform across entry points.
-    catch_unwind(AssertUnwindSafe(|| code.failure_class().raw())).unwrap_or(4)
+    catch_unwind(AssertUnwindSafe(|| code.failure_class().raw()))
+        .unwrap_or(FailureClass::RUNTIME.raw())
 }
 
 #[cfg(test)]
