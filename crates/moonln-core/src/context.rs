@@ -1,10 +1,16 @@
 //! The Context: the unit of isolation a host embeds.
 //!
-//! One Context owns its modules, its handle table and its last diagnostic. It is
-//! not `Sync`: the ABI documents every operation as context-affine, so the host
-//! must not call into one Context from two threads at once. That is expressed here
-//! by requiring `&mut` rather than by a lock, because a lock would hide a host bug
-//! instead of reporting it.
+//! One Context owns its modules, its handle table and its last diagnostic.
+//!
+//! The ABI documents a Context as usable from any thread but never concurrently.
+//! That is expressed here by requiring `&mut self` for every operation that touches
+//! guest state, rather than by a lock: the borrow checker makes concurrent mutation
+//! impossible to write, while a lock would hide the same host bug instead of
+//! reporting it. Read-only inspection (`diagnostic`, `is_poisoned`, `module_count`)
+//! takes `&self`, so `Context` is `Send` and `Sync` — a Context can be created on
+//! one thread and driven from another, and a shared reference can be read from
+//! several. `tests/threading.rs` asserts both properties, so a future field that
+//! breaks them fails to compile rather than failing in a host.
 
 use moonln_abi_types::{Diagnostic, Handle, Status};
 
