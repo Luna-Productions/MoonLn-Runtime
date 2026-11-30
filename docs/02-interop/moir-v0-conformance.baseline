@@ -1,0 +1,25 @@
+# The reviewed MoIR v0 conformance ledger.
+#
+# One published vector id per line, in the order the document publishes them.
+# The ledger is append-only: a vector that appears here may never be removed or
+# renamed, because a producer somewhere has already implemented it. Adding a
+# vector means adding its row to moir-v0-conformance.md *and* its id here, in the
+# same commit — the two are checked against each other by three independent
+# readers (crates/moonln-core/tests/vectors.rs,
+# crates/moonln-abi/tests/conformance.rs and the C# binding's test harness).
+add_two_values
+sub_uses_the_first_operand_first
+mul
+div_truncates_toward_zero
+dup_doubles_the_top
+drop_discards_the_top
+min_i64_round_trips
+add_overflow_traps
+mul_overflow_traps
+division_by_zero_traps
+min_div_minus_one_traps
+underflow_is_rejected
+missing_ret_is_rejected
+ret_must_be_last
+ret_needs_one_value
+empty_program_is_rejected

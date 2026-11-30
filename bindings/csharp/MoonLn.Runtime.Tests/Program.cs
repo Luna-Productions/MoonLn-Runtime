@@ -493,68 +493,107 @@ namespace MoonLn.Tests
         /// satisfy is a table that lies about the runtime behind it, so every row is
         /// executed here exactly as it is written there.
         /// </remarks>
+        // ------------------------------------------------ conformance suite ---
+
+        private const string ConformanceSection = "## 2. The suite";
+        private const string ConformanceHeader = "| Vector | Image (hex) | Outcome |";
+        private const string ConformanceSeparator = "| --- | --- | --- |";
+
+        /// <summary>
+        /// Replays <c>docs/02-interop/moir-v0-conformance.md</c> through the binding.
+        /// </summary>
+        /// <remarks>
+        /// The reader is written independently of the two Rust readers
+        /// (<c>crates/moonln-core/tests/support/conformance.rs</c> and the ABI test
+        /// that includes it), because a second implementation is only useful if it
+        /// can disagree. It is strict: a row it cannot read is an error, never a
+        /// skipped line. A suite that reports success while ignoring half its input
+        /// is worse than a suite that fails to parse.
+        /// </remarks>
         private static void CheckConformanceVectors(string repositoryRoot)
         {
-            string path = Path.Combine(repositoryRoot, "docs", "02-interop", "moir-v0-conformance.md");
-            if (!File.Exists(path))
+            string documentPath = Path.Combine(repositoryRoot, "docs", "02-interop", "moir-v0-conformance.md");
+            string ledgerPath = Path.Combine(repositoryRoot, "docs", "02-interop", "moir-v0-conformance.baseline");
+            Check(File.Exists(documentPath), "the conformance document exists");
+            Check(File.Exists(ledgerPath), "the conformance ledger exists");
+            if (!File.Exists(documentPath) || !File.Exists(ledgerPath))
             {
-                Check(false, "the conformance document exists");
                 return;
             }
 
-            var rows = new List<(string Name, byte[] Image, string Expected)>();
-            foreach (string line in File.ReadLines(path))
+            List<ConformanceRow> rows;
+            try
             {
-                string trimmed = line.Trim();
-                if (!trimmed.StartsWith("| `", StringComparison.Ordinal))
-                {
-                    continue;
-                }
+                rows = ParseConformanceTable(File.ReadAllText(documentPath));
+            }
+            catch (ConformanceFormatException error)
+            {
+                Check(false, $"the published table parses: {error.Message}");
+                return;
+            }
 
-                // `| `name` | `hex` | outcome |` splits into five pieces; the first
-                // and last are empty. Anything with another shape is prose.
-                string[] cells = trimmed.Split('|');
-                if (cells.Length != 5)
-                {
-                    continue;
-                }
+            Check(true, $"the published table parses ({rows.Count} rows)");
+            Check(rows.Count >= 16, $"the published suite has {rows.Count} vectors; the ledger had 16");
 
-                string name = cells[1].Trim().Trim('`');
-                string hex = cells[2].Trim().Trim('`');
-                string expected = cells[3].Trim();
-                if (name.Length == 0 || hex.Length == 0 || hex.Length % 2 != 0)
-                {
-                    continue;
-                }
+            List<string> ledger;
+            try
+            {
+                ledger = ParseLedger(File.ReadAllText(ledgerPath));
+            }
+            catch (ConformanceFormatException error)
+            {
+                Check(false, $"the ledger parses: {error.Message}");
+                return;
+            }
 
-                var image = new byte[hex.Length / 2];
-                bool hexOnly = true;
-                for (int index = 0; index < image.Length; index++)
+            var missing = new List<string>();
+            foreach (string id in ledger)
+            {
+                if (!rows.Exists(row => row.Id == id))
                 {
-                    if (!byte.TryParse(hex.Substring(index * 2, 2), NumberStyles.HexNumber,
-                            CultureInfo.InvariantCulture, out image[index]))
-                    {
-                        hexOnly = false;
-                        break;
-                    }
-                }
-
-                if (hexOnly)
-                {
-                    rows.Add((name, image, expected));
+                    missing.Add(id);
                 }
             }
 
-            Check(rows.Count >= 15, $"the conformance table parses ({rows.Count} rows)");
+            Check(missing.Count == 0,
+                $"every ledger id is still published (missing: {string.Join(", ", missing)})");
 
-            foreach ((string name, byte[] image, string expected) in rows)
+            var unreviewed = new List<string>();
+            foreach (ConformanceRow row in rows)
+            {
+                if (!ledger.Contains(row.Id))
+                {
+                    unreviewed.Add(row.Id);
+                }
+            }
+
+            Check(unreviewed.Count == 0,
+                $"every published id is in the ledger (unreviewed: {string.Join(", ", unreviewed)})");
+
+            List<string> problems = RunConformanceVectors(rows);
+            foreach (string problem in problems)
+            {
+                Console.Error.WriteLine("  " + problem);
+            }
+
+            Check(problems.Count == 0, $"every published vector holds ({problems.Count} problem(s))");
+
+            CheckConformanceRejections();
+            CheckConformanceCatchesMutation(rows, ledger);
+        }
+
+        /// <summary>Runs the suite; returns one line per disagreement, never throws.</summary>
+        private static List<string> RunConformanceVectors(List<ConformanceRow> rows)
+        {
+            var problems = new List<string>();
+            foreach (ConformanceRow row in rows)
             {
                 string observed;
                 using (var context = MoonLnContext.Create())
                 {
                     try
                     {
-                        MoonLnHandle module = context.Load(image);
+                        MoonLnHandle module = context.Load(row.Image);
                         try
                         {
                             observed = "`" + context.Run(module).ToString(CultureInfo.InvariantCulture) + "`";
@@ -566,19 +605,364 @@ namespace MoonLn.Tests
                     }
                     catch (MoonLnStatusException exception)
                     {
-                        Check(exception.Status == MoonLnStatus.Verify,
-                            $"vector {name}: a rejection is VERIFY, not {exception.Status}");
+                        if (exception.Status != MoonLnStatus.Verify)
+                        {
+                            problems.Add($"vector {row.Id}: a rejection is VERIFY, not {exception.Status}");
+                            continue;
+                        }
+
                         MoonLnDiagnostic diagnostic = context.Diagnostic();
-                        Check(diagnostic.Code == MoonLnStatus.Verify,
-                            $"vector {name}: the rejection is recorded in the diagnostic");
-                        Check(diagnostic.MessageText.Length > 0,
-                            $"vector {name}: the diagnostic says what is wrong");
+                        if (diagnostic.Code != MoonLnStatus.Verify)
+                        {
+                            problems.Add($"vector {row.Id}: the rejection is not recorded in the diagnostic");
+                        }
+
+                        if (diagnostic.MessageText.Length == 0)
+                        {
+                            problems.Add($"vector {row.Id}: the diagnostic does not say what is wrong");
+                        }
+
                         observed = "rejected";
                     }
                 }
 
-                Check(observed == expected,
-                    $"vector {name}: the document says {expected}, the binding observed {observed}");
+                if (observed != row.Outcome)
+                {
+                    problems.Add($"vector {row.Id}: the document says {row.Outcome}, the binding observed {observed}");
+                }
+            }
+
+            return problems;
+        }
+
+        /// <summary>
+        /// The negative cases: input the reader must reject. Each is built in
+        /// memory; the document on disk is never touched.
+        /// </summary>
+        private static void CheckConformanceRejections()
+        {
+            const string image = "4d4c495200000000040000000102000000000000000103000000000000000208";
+
+            CheckRejects("a missing section", "# Nothing here\n");
+            CheckRejects("an empty suite", ConformanceTable());
+            CheckRejects("a duplicate id",
+                ConformanceTable(Row("same", image, "`5`"), Row("same", image, "`5`")));
+            CheckRejects("an invalid hex character",
+                ConformanceTable(Row("bad", image.Replace('4', 'z'), "`5`")));
+            CheckRejects("an odd number of hex digits",
+                ConformanceTable(Row("odd", image.Substring(1), "`5`")));
+            CheckRejects("an invalid outcome", ConformanceTable(Row("bad", image, "maybe")));
+            CheckRejects("a non-canonical integer outcome",
+                ConformanceTable(Row("bad", image, "`+5`")));
+            CheckRejects("a missing column", ConformanceTable($"| `two` | `{image}` |"));
+            CheckRejects("an extra column",
+                ConformanceTable($"| `four` | `{image}` | `5` | extra |"));
+            CheckRejects("a row without backticks", ConformanceTable($"| plain | {image} | 5 |"));
+            CheckRejects("a prose line inside the table",
+                ConformanceTable(Row("one", image, "`5`"), "Some prose."));
+            CheckRejects("a truncated table", $"{ConformanceSection}\n\n{ConformanceHeader}\n");
+        }
+
+        private static void CheckRejects(string what, string document)
+        {
+            bool rejected = false;
+            try
+            {
+                ParseConformanceTable(document);
+            }
+            catch (ConformanceFormatException)
+            {
+                rejected = true;
+            }
+            catch (Exception error)
+            {
+                // A crash is not a rejection: the reader must say what is wrong,
+                // not fall over on the input it was given.
+                Check(false, $"the reader rejects {what}: it threw {error.GetType().Name} instead");
+                return;
+            }
+
+            Check(rejected, $"the reader rejects {what}");
+        }
+
+        /// <summary>
+        /// A removal and a changed image must be caught by the same code the real
+        /// suite uses, on an in-memory copy of the rows.
+        /// </summary>
+        private static void CheckConformanceCatchesMutation(List<ConformanceRow> rows, List<string> ledger)
+        {
+            if (rows.Count < 2)
+            {
+                Check(false, "the suite is large enough to mutate");
+                return;
+            }
+
+            var withoutFirst = new List<ConformanceRow>(rows);
+            withoutFirst.RemoveAt(0);
+            bool removed = false;
+            foreach (string id in ledger)
+            {
+                if (!withoutFirst.Exists(row => row.Id == id))
+                {
+                    removed = true;
+                    break;
+                }
+            }
+
+            Check(removed, "a removed vector is detected against the ledger");
+
+            int donor = rows.FindIndex(row => row.Id == "mul");
+            int victim = rows.FindIndex(row => row.Id == "add_two_values");
+            if (donor < 0 || victim < 0)
+            {
+                Check(false, "the vectors the mutation test needs are published");
+                return;
+            }
+
+            var changed = new List<ConformanceRow>(rows.Count);
+            foreach (ConformanceRow row in rows)
+            {
+                changed.Add(new ConformanceRow(row.Id, row.Image, row.Outcome));
+            }
+
+            changed[victim].Image = rows[donor].Image;
+            Check(RunConformanceVectors(changed).Count == 1,
+                "a changed image is detected, and only that row fails");
+        }
+
+        private static string ConformanceTable(params string[] rows)
+        {
+            return ConformanceSection + "\n\n" + ConformanceHeader + "\n" + ConformanceSeparator + "\n" +
+                   string.Join("\n", rows) + "\n\n## 3. Next\n";
+        }
+
+        private static string Row(string id, string hex, string outcome)
+        {
+            return $"| `{id}` | `{hex}` | {outcome} |";
+        }
+
+        /// <summary>Reads the published table, or explains why it cannot.</summary>
+        private static List<ConformanceRow> ParseConformanceTable(string text)
+        {
+            var rows = new List<ConformanceRow>();
+            State state = State.BeforeSection;
+            string[] lines = text.Split('\n');
+            for (int index = 0; index < lines.Length; index++)
+            {
+                string line = lines[index].TrimEnd('\r');
+                switch (state)
+                {
+                    case State.BeforeSection:
+                        if (line == ConformanceSection)
+                        {
+                            state = State.BeforeHeader;
+                        }
+
+                        break;
+                    case State.BeforeHeader:
+                        if (line.Length == 0)
+                        {
+                            break;
+                        }
+
+                        if (line != ConformanceHeader)
+                        {
+                            throw new ConformanceFormatException(
+                                $"line {index + 1}: expected the table header, found '{line}'");
+                        }
+
+                        state = State.BeforeSeparator;
+                        break;
+                    case State.BeforeSeparator:
+                        if (line.Length == 0)
+                        {
+                            break;
+                        }
+
+                        if (line != ConformanceSeparator)
+                        {
+                            throw new ConformanceFormatException(
+                                $"line {index + 1}: expected the separator, found '{line}'");
+                        }
+
+                        state = State.Rows;
+                        break;
+                    case State.Rows:
+                        if (line.Length == 0)
+                        {
+                            break;
+                        }
+
+                        if (line.StartsWith("#", StringComparison.Ordinal))
+                        {
+                            state = State.Done;
+                            break;
+                        }
+
+                        ConformanceRow row = ParseConformanceRow(line, index + 1);
+                        if (rows.Exists(seen => seen.Id == row.Id))
+                        {
+                            throw new ConformanceFormatException(
+                                $"line {index + 1}: the id '{row.Id}' is published twice");
+                        }
+
+                        rows.Add(row);
+                        break;
+                    case State.Done:
+                        break;
+                }
+
+                if (state == State.Done)
+                {
+                    break;
+                }
+            }
+
+            if (state == State.BeforeSection)
+            {
+                throw new ConformanceFormatException($"the document has no '{ConformanceSection}' section");
+            }
+
+            if (state == State.BeforeHeader || state == State.BeforeSeparator)
+            {
+                throw new ConformanceFormatException("the table is truncated");
+            }
+
+            if (rows.Count == 0)
+            {
+                throw new ConformanceFormatException("the suite publishes no vectors");
+            }
+
+            return rows;
+        }
+
+        private enum State
+        {
+            BeforeSection,
+            BeforeHeader,
+            BeforeSeparator,
+            Rows,
+            Done,
+        }
+
+        private static ConformanceRow ParseConformanceRow(string line, int number)
+        {
+            if (!line.StartsWith("|", StringComparison.Ordinal) || !line.EndsWith("|", StringComparison.Ordinal))
+            {
+                throw new ConformanceFormatException($"line {number}: not a table row: '{line}'");
+            }
+
+            string[] cells = line.Substring(1, line.Length - 2).Split('|');
+            if (cells.Length != 3)
+            {
+                throw new ConformanceFormatException(
+                    $"line {number}: a row has three columns, this one has {cells.Length}");
+            }
+
+            string id = Backticked(cells[0]);
+            if (id == null || id.Length == 0 || !Regex.IsMatch(id, "^[a-z0-9_]+$"))
+            {
+                throw new ConformanceFormatException(
+                    $"line {number}: the id cell '{cells[0]}' must be `code` matching [a-z0-9_]+");
+            }
+
+            string hex = Backticked(cells[1]);
+            if (hex == null || hex.Length < 16 || hex.Length % 2 != 0 || !Regex.IsMatch(hex, "^[0-9a-f]+$"))
+            {
+                throw new ConformanceFormatException(
+                    $"line {number}: the image cell '{cells[1]}' must be `code` of lower-case hex with an even count");
+            }
+
+            var image = new byte[hex.Length / 2];
+            for (int index = 0; index < image.Length; index++)
+            {
+                image[index] = byte.Parse(hex.Substring(index * 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            }
+
+            string outcome = cells[2].Trim();
+            if (outcome != "trap" && outcome != "rejected")
+            {
+                string value = Backticked(outcome);
+                if (value == null ||
+                    !long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long parsed) ||
+                    "`" + parsed.ToString(CultureInfo.InvariantCulture) + "`" != outcome)
+                {
+                    throw new ConformanceFormatException(
+                        $"line {number}: the outcome '{outcome}' must be `N`, \"trap\" or \"rejected\"");
+                }
+            }
+
+            return new ConformanceRow(id, image, outcome);
+        }
+
+        /// <summary>The interior of a single-backtick code span, or null.</summary>
+        private static string Backticked(string cell)
+        {
+            string trimmed = cell.Trim();
+            if (trimmed.Length < 2 || trimmed[0] != '`' || trimmed[trimmed.Length - 1] != '`')
+            {
+                return null!;
+            }
+
+            string inner = trimmed.Substring(1, trimmed.Length - 2);
+            return inner.IndexOf('`') >= 0 ? null! : inner;
+        }
+
+        private static List<string> ParseLedger(string text)
+        {
+            var ids = new List<string>();
+            string[] lines = text.Split('\n');
+            for (int index = 0; index < lines.Length; index++)
+            {
+                string line = lines[index].Trim();
+                if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (!Regex.IsMatch(line, "^[a-z0-9_]+$"))
+                {
+                    throw new ConformanceFormatException(
+                        $"line {index + 1}: the ledger entry '{line}' must match [a-z0-9_]+");
+                }
+
+                if (ids.Contains(line))
+                {
+                    throw new ConformanceFormatException($"line {index + 1}: the ledger entry '{line}' appears twice");
+                }
+
+                ids.Add(line);
+            }
+
+            if (ids.Count == 0)
+            {
+                throw new ConformanceFormatException("the ledger is empty");
+            }
+
+            return ids;
+        }
+
+        private sealed class ConformanceRow
+        {
+            public ConformanceRow(string id, byte[] image, string outcome)
+            {
+                Id = id;
+                Image = image;
+                Outcome = outcome;
+            }
+
+            public string Id { get; }
+
+            public byte[] Image { get; set; }
+
+            public string Outcome { get; }
+        }
+
+        private sealed class ConformanceFormatException : Exception
+        {
+            public ConformanceFormatException(string message)
+                : base(message)
+            {
             }
         }
 

@@ -1,4 +1,4 @@
-//! The published conformance vectors must be executable and correct.
+//! The published conformance vectors must be executable, correct and complete.
 //!
 //! `docs/02-interop/moir-v0-conformance.md` is the acceptance suite a front-end
 //! implements against: a table of images and the outcome the runtime must produce
@@ -10,98 +10,92 @@
 //! document is the input, the runtime is the authority, and the commit that makes
 //! them disagree fails.
 //!
-//! `include_str!` is used so the test does not depend on the working directory.
+//! The reader is shared with `moonln-abi`'s conformance test through
+//! `tests/support/conformance.rs`, so the core and the boundary cannot disagree
+//! about what the table says. It is strict: a row it cannot read is an error, never
+//! a skipped line.
 
+#[path = "support/conformance.rs"]
+mod conformance;
+
+use conformance::{parse_published, Outcome, Vector};
 use moonln_abi_types::Status;
-use moonln_core::{Context, Op};
+use moonln_core::{encode, Context, Op, Program};
 
-const CONFORMANCE: &str = include_str!("../../../docs/02-interop/moir-v0-conformance.md");
-
-/// One `| name | hex | outcome |` row.
-struct Vector {
-    name: String,
-    image: Vec<u8>,
-    expected: String,
-}
-
-fn vectors() -> Vec<Vector> {
-    let mut vectors = Vec::new();
-    for line in CONFORMANCE.lines() {
-        let line = line.trim();
-        let Some(rest) = line.strip_prefix("| `") else {
-            continue;
-        };
-        let Some((name, rest)) = rest.split_once("` | `") else {
-            continue;
-        };
-        let Some((hex, rest)) = rest.split_once("` | ") else {
-            continue;
-        };
-        let expected = rest.trim_end_matches('|').trim();
-        let digits: String = hex.chars().filter(|c| c.is_ascii_hexdigit()).collect();
-        assert_eq!(
-            digits.len() % 2,
-            0,
-            "vector {name} has an odd number of hex digits"
-        );
-        let image = (0..digits.len())
-            .step_by(2)
-            .map(|index| u8::from_str_radix(&digits[index..index + 2], 16).expect("hex"))
-            .collect();
-        vectors.push(Vector {
-            name: name.to_string(),
-            image,
-            expected: expected.to_string(),
-        });
-    }
-    vectors
-}
-
-/// The outcome a host observes, in the document's vocabulary.
-fn outcome(image: &[u8]) -> String {
+/// What the runtime does with `image`, in the document's vocabulary.
+fn observe(image: &[u8]) -> Outcome {
     let mut context = Context::new();
     match context.load(image) {
-        Err(error) => match error.status {
-            Status::VERIFY | Status::BUDGET_EXCEEDED => "rejected".to_string(),
-            other => panic!("unexpected rejection status {other:?}"),
-        },
+        Err(error) => {
+            assert_eq!(
+                error.status,
+                Status::VERIFY,
+                "a published image must be rejected as VERIFY, not {:?}: {}",
+                error.status,
+                error.message
+            );
+            Outcome::Rejected
+        }
         Ok(module) => match context.run(module) {
-            Ok(value) => format!("`{value}`"),
-            Err(error) => match error.status {
-                Status::TRAP => "trap".to_string(),
-                other => panic!("unexpected run status {other:?}"),
-            },
+            Ok(value) => Outcome::Value(value),
+            Err(error) => {
+                assert_eq!(
+                    error.status,
+                    Status::TRAP,
+                    "a published image must trap or return, not {:?}: {}",
+                    error.status,
+                    error.message
+                );
+                Outcome::Trap
+            }
         },
     }
 }
 
-#[test]
-fn the_document_publishes_a_suite_worth_running() {
-    let vectors = vectors();
-    assert!(
-        vectors.len() >= 15,
-        "the conformance table must cover the instruction set, the verifier and the \
-         decoder; it has {} rows",
-        vectors.len()
-    );
-
-    let mut names: Vec<&str> = vectors.iter().map(|v| v.name.as_str()).collect();
-    names.sort_unstable();
-    let count = names.len();
-    names.dedup();
-    assert_eq!(names.len(), count, "vector names must be unique");
+/// Every published vector whose observation disagrees with the document.
+///
+/// Returned rather than asserted so the negative test can feed a deliberately
+/// wrong table through the same code the real suite uses.
+fn disagreements(vectors: &[Vector]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for vector in vectors {
+        let observed = observe(&vector.image);
+        if observed != vector.outcome {
+            problems.push(format!(
+                "vector `{}`: the document says {}, the runtime produced {}",
+                vector.id,
+                vector.outcome.as_published(),
+                observed.as_published()
+            ));
+        }
+    }
+    problems
 }
 
 #[test]
 fn every_published_vector_produces_its_documented_outcome() {
-    for vector in vectors() {
-        assert_eq!(
-            outcome(&vector.image),
-            vector.expected,
-            "vector `{}` does not do what the document says",
-            vector.name
-        );
-    }
+    let vectors =
+        parse_published().unwrap_or_else(|error| panic!("the suite does not parse: {error}"));
+    let problems = disagreements(&vectors);
+    assert!(
+        problems.is_empty(),
+        "the published suite does not hold:\n{}",
+        problems.join("\n")
+    );
+}
+
+#[test]
+fn the_published_suite_is_complete() {
+    // `parse_published` already refuses a table that drops a ledger id or invents
+    // one. This test states the floor explicitly, so a ledger that is quietly
+    // emptied is still a failure.
+    let vectors =
+        parse_published().unwrap_or_else(|error| panic!("the suite does not parse: {error}"));
+    assert!(
+        vectors.len() >= 16,
+        "the published suite has {} vectors; the reviewed ledger had 16",
+        vectors.len()
+    );
 }
 
 #[test]
@@ -109,24 +103,80 @@ fn every_vector_is_reproducible_from_the_encoder() {
     // Every image that is a valid module must be exactly what `encode` would emit
     // for some program, so a front-end that produces the same instructions gets the
     // same bytes: the format has no second spelling.
-    for vector in vectors() {
-        if let Ok(program) = moonln_core::Program::decode(&vector.image) {
+    for vector in parse_published().expect("the suite parses") {
+        if let Ok(program) = Program::decode(&vector.image) {
             assert_eq!(
                 program.encode(),
                 vector.image,
                 "vector `{}` is not in canonical form",
-                vector.name
+                vector.id
             );
         }
     }
 }
 
 #[test]
-#[ignore = "regenerates the table; run with --ignored --nocapture when the format changes"]
-fn print_vectors() {
-    // Kept so the table can be regenerated instead of hand-edited: a hand-written
-    // hex column is how a published suite becomes a published mistake.
-    let rows: &[(&str, Vec<Op>, &str)] = &[
+fn a_changed_image_is_detected() {
+    // The published image is the contract. Swapping one row's bytes for another
+    // valid module must be caught by the same comparison the real suite uses.
+    let mut vectors = parse_published().expect("the suite parses");
+    let donor = vectors
+        .iter()
+        .find(|vector| vector.id == "mul")
+        .expect("the `mul` vector")
+        .image
+        .clone();
+    let victim = vectors
+        .iter_mut()
+        .find(|vector| vector.id == "add_two_values")
+        .expect("the `add_two_values` vector");
+    victim.image = donor;
+
+    let problems = disagreements(&vectors);
+    assert_eq!(
+        problems.len(),
+        1,
+        "exactly one row was changed: {problems:?}"
+    );
+    assert!(
+        problems[0].contains("add_two_values"),
+        "the changed row must be named: {problems:?}"
+    );
+}
+
+#[test]
+fn the_document_is_what_the_generator_produces() {
+    // The hex column is generated, never typed. This test closes the other half of
+    // the loop: the document must be what the generator prints, so editing the table
+    // by hand fails here even when the runtime happens to agree.
+    let generated = generated_rows();
+    let vectors = parse_published().expect("the suite parses");
+    assert_eq!(
+        generated.len(),
+        vectors.len(),
+        "the document and the generator disagree on the number of vectors"
+    );
+    for ((id, ops, outcome), vector) in generated.iter().zip(vectors.iter()) {
+        assert_eq!(
+            *id, vector.id,
+            "the document's order differs from the generator's"
+        );
+        assert_eq!(
+            encode(ops),
+            vector.image,
+            "vector `{id}`: the image is not the generated one"
+        );
+        assert_eq!(
+            *outcome,
+            vector.outcome.as_published(),
+            "vector `{id}`: the outcome differs"
+        );
+    }
+}
+
+/// The rows the generator prints, in the order the document publishes them.
+fn generated_rows() -> Vec<(&'static str, Vec<Op>, &'static str)> {
+    vec![
         (
             "add_two_values",
             vec![Op::Const(2), Op::Const(3), Op::Add, Op::Ret],
@@ -195,13 +245,19 @@ fn print_vectors() {
             "rejected",
         ),
         ("empty_program_is_rejected", vec![], "rejected"),
-    ];
+    ]
+}
 
+#[test]
+#[ignore = "regenerates the table; run with --ignored --nocapture when the format changes"]
+fn print_vectors() {
+    // Kept so the table can be regenerated instead of hand-edited: a hand-written
+    // hex column is how a published suite becomes a published mistake.
     println!("| Vector | Image (hex) | Outcome |");
     println!("| --- | --- | --- |");
-    for (name, ops, expected) in rows {
-        let image = moonln_core::encode(ops);
+    for (id, ops, outcome) in generated_rows() {
+        let image = encode(&ops);
         let hex: String = image.iter().map(|byte| format!("{byte:02x}")).collect();
-        println!("| `{name}` | `{hex}` | {expected} |");
+        println!("| `{id}` | `{hex}` | {outcome} |");
     }
 }

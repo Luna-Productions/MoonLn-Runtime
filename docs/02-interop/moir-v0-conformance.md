@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented — every row below is executed by `crates/moonln-core/tests/vectors.rs` |
+| Status | Implemented — every row below is executed by the core, the C ABI and the .NET binding |
 | Audience | A producer of MoIR: the Luna Script front-end, a derivative, or any language that emits modules through .NetMoon |
 | Format | [MoIR v0](moir-v0.md) |
 | Related | `C-05`, `D-04`, [Luna Script integration](luna-script-integration.md), [Luna Script bootstrap](luna-script-bootstrap.md) |
@@ -76,6 +76,33 @@ a correct reading from a plausible wrong one:
 The rows are append-only within MoIR v0. Adding a row is a documentation change;
 changing or removing one changes what v0 means and therefore requires a new format
 version, because a module accepted under the old reading must keep its meaning.
+
+The policy is mechanical, not editorial. Every published id is also recorded in
+[`moir-v0-conformance.baseline`](moir-v0-conformance.baseline), the reviewed ledger,
+and three independent readers compare the table with it:
+
+| Reader | Where | What it does |
+| --- | --- | --- |
+| Rust core | `crates/moonln-core/tests/vectors.rs` | Executes every row in `moonln-core` and checks the image is in canonical form |
+| C ABI | `crates/moonln-abi/tests/conformance.rs` | Drives `moonln_context_create` / `module_load` / `module_run` / `context_diagnostic` with every row, under Miri as well |
+| .NET binding | `bindings/csharp/MoonLn.Runtime.Tests/Program.cs` | Replays every row through `MoonLnContext` over P/Invoke |
+
+All three parse the table strictly: a row with an unknown shape, a bad id, an
+odd or non-hexadecimal image, a duplicate id or an outcome that is not `N`, `trap`
+or `rejected` is a parse error, never a skipped line. Each also refuses a table
+that drops a ledger id, and a table that publishes an id the ledger does not have.
+The two Rust readers share one implementation
+(`crates/moonln-core/tests/support/conformance.rs`); the C# reader is written
+independently on purpose, because a second implementation that cannot disagree is
+not a second opinion.
+
+To add a vector:
+
+1. add it to `generated_rows()` in `crates/moonln-core/tests/vectors.rs`;
+2. run `cargo test -p moonln-core --test vectors -- --ignored --nocapture` and paste
+   the printed row into §2 — never type the hex;
+3. add the id to `moir-v0-conformance.baseline`, in the same commit;
+4. run `sh scripts/check.sh`, which replays the table through all three readers.
 
 `[RECOMMENDED]` A front-end runs this suite in its own CI against the runtime
 release it targets, and records the runtime version it passed against. That is
