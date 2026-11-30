@@ -92,6 +92,26 @@ fn trapping_modules_verify_then_trap() {
 }
 
 #[test]
+fn the_encoding_is_canonical() {
+    // Every image that decodes must re-encode to the same bytes. If it did not, the
+    // format would be ambiguous: two images would decode to one program, a signature
+    // or hash of the image would not identify the program, and a host that cached by
+    // image bytes would be caching something the runtime does not agree with.
+    let mut checked = 0;
+    for (name, bytes) in images() {
+        if let Ok(program) = Program::decode(&bytes) {
+            assert_eq!(
+                program.encode(),
+                bytes,
+                "{name}: decoding and re-encoding changed the image"
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked >= 15, "only {checked} corpus images decoded");
+}
+
+#[test]
 fn rejected_modules_never_enter_the_table() {
     let mut checked = 0;
     for (name, bytes) in images().into_iter().filter(|(n, _)| n.starts_with("bad_")) {

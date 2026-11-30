@@ -257,7 +257,7 @@ mod tests {
     use core::ptr;
 
     use moonln_abi_types::{Diagnostic, Handle, Status};
-    use moonln_core::{encode, Op};
+    use moonln_core::{encode, Context, Op};
 
     use super::{
         moonln_context_create, moonln_context_destroy, moonln_context_diagnostic,
@@ -482,6 +482,33 @@ mod tests {
         );
         assert_eq!(diagnostic.code, Status::PANIC);
         assert!(!diagnostic.message.is_empty());
+    }
+
+    #[test]
+    fn a_panic_in_the_body_poisons_the_context() {
+        // The poisoning path is the runtime's "I failed" contract (ADR-0014 §4): a
+        // panic must become MOONLN_E_PANIC, must not unwind into C, and must leave the
+        // Context refusing every later call. Nothing in the current operations can
+        // panic, so the branch is driven directly - otherwise it is a promise no test
+        // has ever executed.
+        let mut context = Context::new();
+        let raw: *mut Context = &mut context;
+
+        let status = with_context(raw, |_| panic!("deliberate panic for the test"));
+        assert_eq!(status, Status::PANIC);
+        assert!(context.is_poisoned());
+        assert_eq!(context.diagnostic().code, Status::PANIC);
+
+        // Every operation that touches guest state now refuses, and the diagnostic
+        // still explains why.
+        let image = encode(&[Op::Const(1), Op::Ret]);
+        let mut handle = Handle::default();
+        assert_eq!(
+            moonln_module_load(raw, image.as_ptr(), image.len(), &mut handle),
+            Status::PANIC
+        );
+        assert_eq!(with_context(raw, |_| Status::OK), Status::PANIC);
+        assert_eq!(context.diagnostic().code, Status::PANIC);
     }
 
     #[test]

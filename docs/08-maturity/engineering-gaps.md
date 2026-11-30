@@ -351,7 +351,7 @@ above, and both crates that contain layout-sensitive or unsafe code pass:
 
 | Crate | Under Miri | Result |
 | --- | --- | --- |
-| `moonln-abi` | 27 tests | All pass, no undefined behaviour reported |
+| `moonln-abi` | 28 tests | All pass, no undefined behaviour reported |
 | `moonln-abi-types` | 25 tests | All pass, no undefined behaviour reported |
 
 So the `unsafe` in the boundary is sound as far as the tests reach it. The remaining

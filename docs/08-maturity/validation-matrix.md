@@ -89,7 +89,7 @@ they are evidence, and evidence that is not written down is a memory:
 
 | Tool | Command | Result |
 | --- | --- | --- |
-| Miri | `cargo +nightly miri test -p moonln-abi` | 27 tests pass, no undefined behaviour |
+| Miri | `cargo +nightly miri test -p moonln-abi` | 28 tests pass, no undefined behaviour |
 | Miri | `cargo +nightly miri test -p moonln-abi-types` | 25 tests pass, no undefined behaviour |
 | AddressSanitizer | `RUSTFLAGS=-Zsanitizer=address cargo +nightly build -p moonln-abi --release`, then `cc -fsanitize=address` on `ffi/tests/abi_call.c` | 152 checks pass, no report; removing the module-length check makes it report undefined behaviour, so the harness is live |
 | `cargo-fuzz` | `cargo +nightly fuzz run decode -- -max_total_time=90` | 16 677 421 executions, 161 edges, 0 crashes, 222 MB peak RSS |

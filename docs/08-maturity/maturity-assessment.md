@@ -54,7 +54,7 @@ number would hide exactly what a reader needs.
 
 | Component | Status | Evidence |
 | --- | --- | --- |
-| Context lifecycle | Implemented and tested | `crates/moonln-core/src/context.rs`; `crates/moonln-core/tests/threading.rs`; ABI `moonln_context_create/destroy`, with 27 tests in `crates/moonln-abi` |
+| Context lifecycle | Implemented and tested | `crates/moonln-core/src/context.rs`; `crates/moonln-core/tests/threading.rs`; ABI `moonln_context_create/destroy`, with 28 tests in `crates/moonln-abi` |
 | Generation-checked handle table | Implemented and tested | `crates/moonln-core/src/handles.rs`; stale-handle tests; `tests/corpus.rs` rejected-module case |
 | MoIR v0 decoder | Implemented and tested | `crates/moonln-core/src/moir.rs`; 26-file corpus in `crates/moonln-core/tests/corpus/`; `tests/properties.rs` round-trip |
 | Verifier, five rules | Implemented and tested | `crates/moonln-core/src/verify.rs`; one rejection test per rule; `tests/mutation.rs` (5 000 mutations, 2 000 random images) |
@@ -110,7 +110,7 @@ owner's to make.
 | Panic-boundary tests | Implemented and tested | `context_ops::tests::a_panicking_body_is_contained_and_poisons_the_context` |
 | Coverage-guided fuzzing (`cargo-fuzz`) | Not investigated | Run once outside the repository: 16.7 million executions in 91 s, 0 crashes (`G-14`); no committed target, because it needs a nightly toolchain and a dev-dependency decision |
 | Persistent fuzz corpus | Implemented and tested | The same corpus, which is what a fuzzer seeds from; not yet fed by a fuzzer |
-| Miri | Not investigated | Run outside CI: `moonln-abi` (27 tests) and `moonln-abi-types` (25) pass under Miri with no undefined behaviour, and the C conformance program passes under AddressSanitizer (`G-15`); neither is scheduled, so neither is a gate |
+| Miri | Not investigated | Run outside CI: `moonln-abi` (28 tests) and `moonln-abi-types` (25) pass under Miri with no undefined behaviour, and the C conformance program passes under AddressSanitizer (`G-15`); neither is scheduled, so neither is a gate |
 | AddressSanitizer and native sanitizers | Not investigated | No nightly run; the C conformance programs are not built with sanitizers |
 | Coverage measurement | Not investigated | No `cargo-llvm-cov` or equivalent; "tested" is asserted by presence, not by line coverage |
 | Differential testing between engines | Not applicable | One engine exists; meaningful once AOT lands |

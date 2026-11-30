@@ -43,7 +43,7 @@ no calls, no memory, no aggregates, no imports. It is specified in
 | ABI layout on targets other than x86-64 Linux | The Rust suite, the library build and the benchmark harness now run on macOS and Windows, but the C/C++ conformance programs and the .NET binding still run on Linux only |
 | `moonln_abi_version` forward compatibility | A larger `struct_size` is accepted and tested; a host built against a *newer* runtime reading the extra fields is not exercised, because no newer runtime exists. |
 | Verifier and decoder coverage | 5 000 deterministic mutations, 2 000 random images and a 26-file corpus. That is directed testing, not coverage-guided fuzzing; a `cargo-fuzz` target needs a nightly toolchain decision (`G-14`) |
-| Memory safety of the `unsafe` block | Exercised by 27 tests under Miri and by the C conformance program under AddressSanitizer with no report, but neither runs in CI, so neither is a gate (`G-15`); no coverage-guided fuzzing (`G-14`) |
+| Memory safety of the `unsafe` block | Exercised by 28 tests under Miri and by the C conformance program under AddressSanitizer with no report, but neither runs in CI, so neither is a gate (`G-15`); no coverage-guided fuzzing (`G-14`) |
 | Reproducibility of outputs | Inputs are pinned and `--locked` is enforced; two builds have never been compared byte for byte (`G-19`) |
 | Interpreter performance | Measured by the harness (≈2 ns per instruction on the development machine) but not compared with a second implementation, and not measured on ARM. |
 | `deny.toml` | The policy is wired into CI; the workspace still has no external dependency, so the rules have not yet rejected anything. |
