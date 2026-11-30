@@ -152,7 +152,7 @@ Backend choice (LLVM vs Cranelift) is an ADR, not an implementation detail; see
 | **Depends on** | The C ABI only. |
 | **Stability** | Tier 2. |
 | **Phase** | 1 (slice), 6 (complete) |
-| **Enforced by** | `tools/archcheck` (declared entry points, explicit `EntryPoint`, no `PackageReference`); `bindings/csharp/MoonLn.Runtime.Tests`, 55 checks |
+| **Enforced by** | `tools/archcheck` (declared entry points, explicit `EntryPoint`, no `PackageReference`); `bindings/csharp/MoonLn.Runtime.Tests`, 138 checks |
 
 ### 2.12 `moonln-netmoon` — L5 (optional bridge)
 

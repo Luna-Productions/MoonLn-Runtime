@@ -1,13 +1,13 @@
 /*
  * moonln.h — MoonLn Tier-1 C ABI.
  *
- * STATUS: design proposal under review, with the first executable slice
- * implemented. Version negotiation, status naming and classification, and the
- * Context and module operations below are implemented in crates/moonln-abi over
- * crates/moonln-core, and exercised by ffi/tests/abi_call.c, which links against
- * the built library. Value, capability, dependency and streaming operations are
- * not declared yet: they need the value representation (O-03) and the collector
- * (O-04).
+ * STATUS: implemented and pre-1.0. Version negotiation, status naming and
+ * classification, and the Context and module operations below are implemented in
+ * crates/moonln-abi over crates/moonln-core, and exercised from C, C++ and C#. The
+ * boundary design itself (ADR-0004) is still Proposed and the ABI version is
+ * below 1.0, so a declaration may change until both are settled. Value,
+ * capability, dependency and streaming operations are not declared yet: they need
+ * the value representation (O-03) and the collector (O-04).
  *
  * The header is compile-tested on every push (ffi/tests/abi_smoke.c) and its
  * symbol set is compared with the library's exports (tools/archcheck).

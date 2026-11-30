@@ -36,7 +36,7 @@ Two entry points matter more than the rest:
 | 14 | [ADR index](03-decisions/ADR-index.md) | The decisions, their status and the process |
 | 15 | [Implementation status](00-audit/implementation-status.md) | What is actually built and tested today, as opposed to specified? |
 | 15a | [Framework requirements](07-consumers/framework-requirements.md) | What do Moon Tool, Moon PlayGame, MoonApp, .NetMoon and Luna Script need from the runtime, and in which order? |
-| 16 | [Spike reports](06-spikes/README.md) | What did the five experiments measure, and what did they conclude? |
+| 16 | [Spike reports](06-spikes/README.md) | What did the six experiments measure, and what did they conclude? |
 | 17 | [Roadmap](04-roadmap/development-roadmap.md) | What happens in which order, and what proves each phase is done? |
 | 17a | [Best route](04-roadmap/best-route.md) | Given the open decisions, the open gaps and the phase exit criteria, what is the next thing to do — and what must not be done before it? |
 | 18 | [Engineering maturity](08-maturity/maturity-assessment.md) | How mature is MoonLn's engineering per pillar, what does it borrow from dotnet/runtime, which gaps are open, and what evidence closes each one? |
@@ -115,7 +115,7 @@ Documents describe the contract; these files make parts of it checkable.
 | --- | --- |
 | [`ffi/include/moonln.h`](../ffi/include/moonln.h) | Tier-1 C ABI: status codes, POD types, version negotiation, context and module operations. Every declared function is implemented in `crates/moonln-abi`. |
 | [`ffi/tests/abi_smoke.c`](../ffi/tests/abi_smoke.c) | Compile-time contract test: struct sizes, field offsets, code values, C++ compatibility. |
-| [`ffi/tests/abi_call.c`](../ffi/tests/abi_call.c) | Link-time conformance test: builds MoIR images by hand, loads and runs them, and checks every status the slice can produce (100 checks). |
+| [`ffi/tests/abi_call.c`](../ffi/tests/abi_call.c) | Link-time conformance test: builds MoIR images by hand, loads and runs them, and checks every status the slice can produce (154 checks). |
 | [`benches/harness`](../benches/harness/) | Benchmark harness with a committed baseline and a regression gate. |
 | [`crates/moonln-cli`](../crates/moonln-cli/) | The `moonln` command: `run`, `verify` and `inspect`, with stable exit codes. |
 | [`tools/doccheck`](../tools/doccheck/) | Documentation integrity checker: Rust crate, standard library only. Links, anchors, tables, fences, requirement ids, reachability, ADR coverage. |

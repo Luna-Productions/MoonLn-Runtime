@@ -54,8 +54,8 @@ number would hide exactly what a reader needs.
 
 | Component | Status | Evidence |
 | --- | --- | --- |
-| Context lifecycle | Implemented and tested | `crates/moonln-core/src/context.rs`; `crates/moonln-core/tests/threading.rs`; ABI `moonln_context_create/destroy`, with 28 tests in `crates/moonln-abi` |
-| Generation-checked handle table | Implemented and tested | `crates/moonln-core/src/handles.rs`; stale-handle tests; `tests/corpus.rs` rejected-module case |
+| Context lifecycle | Implemented and tested | `crates/moonln-core/src/context.rs`; `crates/moonln-core/tests/threading.rs`; ABI `moonln_context_create/destroy`, with 47 tests in `crates/moonln-abi` |
+| Generation-checked handle table | Implemented and tested, with one limitation | `crates/moonln-core/src/handles.rs`; stale-handle tests; `tests/corpus.rs` rejected-module case. A handle does not record which Context issued it, so a handle used against the wrong Context is accepted: `tests/context_identity.rs` pins the behaviour and [ADR-0016](../03-decisions/ADR-0016-cross-context-handle-identity.md) proposes the fix |
 | MoIR v0 decoder | Implemented and tested | `crates/moonln-core/src/moir.rs`; 26-file corpus in `crates/moonln-core/tests/corpus/`; `tests/properties.rs` round-trip |
 | Verifier, five rules | Implemented and tested | `crates/moonln-core/src/verify.rs`; one rejection test per rule; `tests/mutation.rs` (5 000 mutations, 2 000 random images) |
 | Interpreter, eight opcodes | Implemented and tested | `crates/moonln-core/src/interp.rs`; checked arithmetic, step budget; `tests/properties.rs` (2 000 verified programs, determinism asserted) |
@@ -102,7 +102,7 @@ owner's to make.
 | --- | --- | --- |
 | Unit tests | Implemented and tested | 21 (`moonln-abi-types`) plus 3 documentation conformance tests, 46 (`moonln-core`), 20 (`moonln-abi`), 13 (`moonln-cli`), 27 (`archcheck`), 11 (`doccheck`) |
 | Integration tests | Implemented and tested | `crates/moonln-cli/tests/cli.rs` runs the real binary and checks exit codes and streams |
-| Conformance tests (C, C++, C#) | Implemented and tested | `ffi/tests/abi_call.c` (100 checks), `abi_call_cpp.cpp` (10), `bindings/csharp/MoonLn.Runtime.Tests` (99) |
+| Conformance tests (C, C++, C#) | Implemented and tested | `ffi/tests/abi_call.c` (154 checks), `abi_call_cpp.cpp` (10), `bindings/csharp/MoonLn.Runtime.Tests` (138) |
 | Regression corpus | Implemented and tested | `crates/moonln-core/tests/corpus/` (26 files, outcome encoded in the name) |
 | Mutation and random-input testing | Implemented and tested | `crates/moonln-core/tests/mutation.rs` |
 | Property-based tests | Implemented and tested | `crates/moonln-core/tests/properties.rs` (hand-rolled, no dependency) |
@@ -110,7 +110,7 @@ owner's to make.
 | Panic-boundary tests | Implemented and tested | `context_ops::tests::a_panicking_body_is_contained_and_poisons_the_context` |
 | Coverage-guided fuzzing (`cargo-fuzz`) | Not investigated | Run once outside the repository: 16.7 million executions in 91 s, 0 crashes (`G-14`); no committed target, because it needs a nightly toolchain and a dev-dependency decision |
 | Persistent fuzz corpus | Implemented and tested | The same corpus, which is what a fuzzer seeds from; not yet fed by a fuzzer |
-| Miri | Not investigated | Run outside CI: `moonln-abi` (28 tests) and `moonln-abi-types` (25) pass under Miri with no undefined behaviour, and the C conformance program passes under AddressSanitizer (`G-15`); neither is scheduled, so neither is a gate |
+| Miri | Not investigated | Run outside CI: `moonln-abi` (47 tests) and `moonln-abi-types` (24) pass under Miri with no undefined behaviour, and the C conformance program passes under AddressSanitizer (`G-15`); neither is scheduled, so neither is a gate |
 | AddressSanitizer and native sanitizers | Not investigated | No nightly run; the C conformance programs are not built with sanitizers |
 | Coverage measurement | Not investigated | No `cargo-llvm-cov` or equivalent; "tested" is asserted by presence, not by line coverage |
 | Differential testing between engines | Not applicable | One engine exists; meaningful once AOT lands |

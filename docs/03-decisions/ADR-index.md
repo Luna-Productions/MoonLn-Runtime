@@ -25,7 +25,7 @@ Rules:
 | **Rejected** | Considered and refused; kept so it is not proposed again without new evidence. |
 | **Superseded by ADR-NNNN** | Replaced. Kept unchanged for history. |
 
-**Current state: no ADR is Accepted.** All six are *Proposed* and require review
+**Current state: no ADR is Accepted.** All seven are *Proposed* and require review
 by the project owner (`C-21`, `C-25`).
 
 ## 3. Index
@@ -38,6 +38,7 @@ by the project owner (`C-21`, `C-25`).
 | [ADR-0004](ADR-0004-c-abi-boundary.md) | A single C ABI as the universal boundary | Proposed | C ABI as Tier 1; handles; versioning; error model | Phase 1 |
 | [ADR-0014](ADR-0014-errors-and-diagnostics.md) | Errors, traps and diagnostics at the boundary | Proposed | Failure classes; fixed-size diagnostics; trap vs panic; context poisoning | Phase 2 |
 | [ADR-0015](ADR-0015-language-bridge-scope.md) | Language bridge scope: C# is a binding, not a hub | Proposed | Thin P/Invoke binding; no language routed through another's runtime; no binding generator | Phase 1 |
+| [ADR-0016](ADR-0016-cross-context-handle-identity.md) | Cross-context handle identity | Proposed (spike S6) | Whether a handle names its context, and whether the 8-byte layout is widened | Phase 1 |
 
 ## 4. Planned ADRs (not yet written)
 
@@ -57,7 +58,7 @@ They are listed so that no decision is silently made in code review.
 | ADR-0013 | Dependency and supply-chain policy | Security review | 1 |
 
 Numbers 0005-0013 are reserved for the decisions above. New decisions that are
-not already planned take the next free number (currently 0016).
+not already planned take the next free number (currently 0017).
 
 ## 5. Process
 
@@ -73,7 +74,7 @@ not already planned take the next free number (currently 0016).
 
 ## 6. What the decision owner must decide
 
-Six ADRs are **Proposed**. Each one blocks specific work, and none of them can be
+Seven ADRs are **Proposed**. Each one blocks specific work, and none of them can be
 accepted by an agent on the owner's behalf (`C-21`). This section is the review
 sheet: the question, the evidence, and the consequence of refusal.
 
@@ -82,9 +83,10 @@ sheet: the question, the evidence, and the consequence of refusal.
 | [ADR-0001](ADR-0001-runtime-language-stack.md) | Do you accept Rust as the primary implementation language, C confined to the ABI, and C# confined to .NET integration? | The two Phase 1 crates are Rust and std-only; `archcheck` already enforces the boundary | The runtime's implementation language is re-opened; every later decision that assumes Rust (AOT backend, GC) is re-opened with it |
 | [ADR-0002](ADR-0002-execution-model.md) | Interpreter first, Cranelift AOT second, JIT deferred — is that the right order? | [S2](../06-spikes/S2-interpreter-throughput.md): interpreter 29–42× slower than C. [S3](../06-spikes/S3-cranelift.md): Cranelift within ~2× of C, compiles in <300 µs | Phase 3 has no engine to build; the language cannot run anywhere |
 | [ADR-0003](ADR-0003-memory-management.md) | A precise, non-moving tracing collector with handles across the ABI? | [S1](../06-spikes/S1-value-representation.md) and [S4](../06-spikes/S4-garbage-collection.md): mark-sweep pauses within 15% of compaction and never moves an object | The value representation, the handle table and the ABI's pointer rules are re-opened |
-| [ADR-0004](ADR-0004-c-abi-boundary.md) | Is a single C ABI the only universal boundary, with handles and version negotiation as specified? | Nine functions implemented and called from C, C++ and C#; 154 + 10 + 149 conformance checks pass | There is no shared boundary: every language would bind the Rust API and .NET would stop being optional |
+| [ADR-0004](ADR-0004-c-abi-boundary.md) | Is a single C ABI the only universal boundary, with handles and version negotiation as specified? | Nine functions implemented and called from C, C++ and C#; 154 + 10 + 138 conformance checks pass | There is no shared boundary: every language would bind the Rust API and .NET would stop being optional |
 | [ADR-0014](ADR-0014-errors-and-diagnostics.md) | Are failures values (status + diagnostic), is a trap distinct from a panic, and does a panic poison the Context? | `moonln_status_name` is implemented; codes 0–12 are frozen in the header | Error handling is invented per binding, and the four bindings will disagree |
 | [ADR-0015](ADR-0015-language-bridge-scope.md) | Is C# a binding rather than a hub, with other languages binding the C ABI directly? | [S5 addendum](../../spikes/results/s5-dotnet.txt): 33 ms of .NET start-up against 0.78 ms for Rust; the `no-dotnet` job already builds the workspace without .NET | A hub would make .NET mandatory for every host, contradicting `D-01` |
+| [ADR-0016](ADR-0016-cross-context-handle-identity.md) | Should a handle record the context that issued it, accepting a 16-byte handle and an ABI break now, rather than a 32-bit ceiling or the current undetected collision? | [S6](../06-spikes/S6-handle-representation-cost.md): the context check costs nothing measurable (0.87 ns against 0.88 ns), the hash-map alternative costs +6.9 ns, and `tests/context_identity.rs` executes the collision that exists today | The limitation becomes permanent for 1.x; the recorded fallback is a process-wide object serial in the existing field, with a 2³²-load ceiling |
 
 ### How to accept one
 

@@ -116,7 +116,7 @@ Interpreter implementation, module format, any Luna Script work, any .NET code.
 | 1.3 | Architecture checks | Done as `tools/archcheck`: layers, cycles, external dependencies, .NET optionality, `unsafe` policy, header/library symbols |
 | 1.4 | CI | `.github/workflows/ci.yml` with ten jobs, including the .NET-free build and the .NET binding. Green on GitHub. The first run failed the dependency-policy job for three reasons no local check covered, which is why `scripts/check.sh` now runs cargo-deny too |
 | 1.5–1.9 | Spikes S1–S5 | Done, with raw output committed under `spikes/results/` and a report per spike |
-| 1.10 | `moonln_abi_version`, `moonln_status_name`, C program | Done, and extended: nine functions, `ffi/tests/abi_call.c` runs 154 checks against the built library, the C++ variant 10, and the .NET binding 149 |
+| 1.10 | `moonln_abi_version`, `moonln_status_name`, C program | Done, and extended: nine functions, `ffi/tests/abi_call.c` runs 154 checks against the built library, the C++ variant 10, and the .NET binding 138 |
 | 1.11 | Benchmark harness skeleton | Done. `benches/harness` measures context create/destroy, module load and module run, records a baseline in `benches/baseline.txt` and gates a 10% regression |
 
 ### Exit criteria, assessed
@@ -316,7 +316,7 @@ invisible to everyone who does not use it.
 
 | # | Deliverable | Notes |
 | --- | --- | --- |
-| 6.1 | `bindings/csharp`: SafeHandle wrappers, marshalling, error mapping | Over the C ABI only. **Sliced early in Phase 1**: the binding exists for the two implemented functions (55 conformance checks) because it was the cheapest way to prove that a second language can consume the ABI and that .NET stays optional ([ADR-0015](../03-decisions/ADR-0015-language-bridge-scope.md)). The SafeHandle work stays here, in Phase 6, because it needs contexts. |
+| 6.1 | `bindings/csharp`: SafeHandle wrappers, marshalling, error mapping | Over the C ABI only. **Sliced early in Phase 1**: the binding exists for the implemented functions (138 conformance checks) because it was the cheapest way to prove that a second language can consume the ABI and that .NET stays optional ([ADR-0015](../03-decisions/ADR-0015-language-bridge-scope.md)). The SafeHandle work stays here, in Phase 6, because it needs contexts. |
 | 6.2 | Direction A: .NET hosts a Context | Depends on `O-10` |
 | 6.3 | Direction B: guest calls .NET via `dotnet.host` | Lazy load through `hostfxr`/`nethost` |
 | 6.4 | Managed object handle table and GC interaction | No raw managed pointers in Rust |

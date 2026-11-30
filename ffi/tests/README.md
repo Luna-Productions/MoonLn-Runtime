@@ -7,7 +7,7 @@ behaves as the header says.
 | File | Kind | Invocation | What it proves |
 | --- | --- | --- | --- |
 | `abi_smoke.c` | Compile only, `-fsyntax-only` | `cc -std=c11 -Wall -Wextra -Wpedantic -Werror -fsyntax-only -I ffi/include ffi/tests/abi_smoke.c` | The header is valid C11 **and** C++17, and the layout, offsets and status values are what the contract claims. No library needed. |
-| `abi_call.c` | Link and run | `cc -std=c11 -I ffi/include ffi/tests/abi_call.c target/release/libmoonln_abi.a -lpthread -ldl -lm -o /tmp/abi_call && /tmp/abi_call` | The real library returns the documented values: version negotiation, status names, invalid-argument handling. 46 checks. |
+| `abi_call.c` | Link and run | `cc -std=c11 -I ffi/include ffi/tests/abi_call.c target/release/libmoonln_abi.a -lpthread -ldl -lm -o /tmp/abi_call && /tmp/abi_call` | The real library returns the documented values: version negotiation, status names, invalid-argument handling, Context and module lifecycle, and every published conformance vector. 154 checks. |
 | `abi_call_cpp.cpp` | Link and run | Same, with `c++ -std=c++17` | The header is usable from C++ without casts or warnings. 10 checks. |
 
 All three must exit 0. `scripts/check.sh` runs them in this order, and CI runs

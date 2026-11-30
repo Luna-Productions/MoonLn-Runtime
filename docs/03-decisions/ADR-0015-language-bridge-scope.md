@@ -62,7 +62,7 @@ introduce:
 | --- | --- |
 | A hub would make .NET a hard requirement, contradicting `D-01` | The `no-dotnet` CI job builds and tests the whole workspace with no .NET on `PATH` |
 | A hub is expensive at start-up for programs that do not need it | Measured: an empty .NET 8 console app starts in 33 ms (median), a Rust binary in 0.78 ms — [S5 addendum](../../spikes/results/s5-dotnet.txt) |
-| A thin binding is cheap to keep correct | The binding is ~350 lines and its conformance program is 55 checks, most of them derived from the header rather than written by hand |
+| A thin binding is cheap to keep correct | The binding is ~350 lines and its conformance program is 138 checks, most of them derived from the header rather than written by hand |
 | Thinness is enforceable, so it will not erode | `tools/archcheck` rejects an entry point the header does not declare, an import without an explicit `EntryPoint`, and any `PackageReference` |
 | Each language's binding belongs in that language's community | A Python binding maintained here would need Python tooling in this repository, which the project forbids |
 
@@ -107,7 +107,7 @@ Neutral:
 | Only header-declared symbols may be called from C# | `tools/archcheck` (`csharp` module), with unit tests |
 | Every import names its `EntryPoint` | Same check: a C# rename cannot change the C symbol |
 | The binding takes no package reference | Same check, on `.csproj` files |
-| Marshalling matches the header | `bindings/csharp/MoonLn.Runtime.Tests`, 55 checks against the real library |
+| Marshalling matches the header | `bindings/csharp/MoonLn.Runtime.Tests`, 138 checks against the real library |
 | .NET is not required by the runtime | CI job `no-dotnet` |
 | The binding works when .NET is present | CI job `csharp` |
 

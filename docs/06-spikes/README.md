@@ -1,6 +1,6 @@
 # Phase 1 technical spikes
 
-Five experiments, run to replace assumptions with numbers before the architecture
+Six experiments, run to replace assumptions with numbers before the architecture
 is frozen. Each one lives in `spikes/`, is excluded from the Cargo workspace, and
 must never be imported by runtime code: a prototype that becomes a component
 stops being an experiment.
@@ -12,6 +12,7 @@ stops being an experiment.
 | [S3](S3-cranelift.md) | Is Cranelift good enough as the first AOT backend? | ADR-0008 (reserved) |
 | [S4](S4-garbage-collection.md) | Non-moving mark-sweep, or moving compaction? | `O-04`, ADR-0003 |
 | [S5](S5-startup-and-abi-cost.md) | What do start-up and an ABI call cost? | performance budgets |
+| [S6](S6-handle-representation-cost.md) | What does a handle representation cost? | ADR-0016 |
 
 ## Shared method
 

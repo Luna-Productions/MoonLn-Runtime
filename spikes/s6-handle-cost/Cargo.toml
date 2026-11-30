@@ -1,0 +1,10 @@
+[package]
+name = "s6-handle-cost"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Disposable experiment, not a runtime component (ADR-0016).
+[workspace]
+
+[dependencies]

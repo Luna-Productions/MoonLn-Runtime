@@ -28,10 +28,10 @@ must run on a machine with no .NET installed.
 
 | Language | Mechanism | In this repository | Verified by | Status |
 | --- | --- | --- | --- | --- |
-| C | Direct link against `libmoonln_abi` | `ffi/tests/abi_call.c` | 46 checks, CI job `c-abi` | Working |
+| C | Direct link against `libmoonln_abi` | `ffi/tests/abi_call.c` | 154 checks, CI job `c-abi` | Working |
 | C++ | Direct link, `extern "C"` header | `ffi/tests/abi_call_cpp.cpp` | 10 checks, CI job `c-abi` | Working |
-| Rust | Native crate `moonln-abi` | `crates/moonln-abi` | 7 unit tests | Working |
-| C#, F#, VB.NET, PowerShell | P/Invoke, `MoonLn.Runtime` | `bindings/csharp` | 55 checks against the real library, CI job `csharp` | Working, limited |
+| Rust | Native crate `moonln-abi` | `crates/moonln-abi` | 24 unit tests and 23 integration tests | Working |
+| C#, F#, VB.NET, PowerShell | P/Invoke, `MoonLn.Runtime` | `bindings/csharp` | 138 checks against the real library, CI job `csharp` | Working, limited |
 | Python | `ctypes` or `cffi` over the C ABI | Recipe only | — | Not planned in-tree |
 | Java, Kotlin | JNI or the Foreign Function & Memory API | Recipe only | — | Not planned in-tree |
 | Go | `cgo` over the C ABI | Recipe only | — | Not planned in-tree |

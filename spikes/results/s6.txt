@@ -1,0 +1,20 @@
+# S6 handle representation cost
+
+## Environment
+Linux 6.8.0-1055-gke x86_64
+cpu: AMD EPYC 9B14
+cores: 4
+rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+note: 20M calls per round, 7 rounds, min and median reported; table of 1024 live objects
+
+## Measurements
+S6 iterations_per_round=20000000 rounds=7 slots=1024
+S6 pass8      min_ns=0.508 median_ns=0.805
+S6 pass16     min_ns=0.474 median_ns=0.805
+S6 resolve_index   min_ns=0.878 median_ns=0.885
+S6 resolve_context min_ns=0.865 median_ns=0.871
+S6 resolve_id_map  min_ns=7.734 median_ns=7.807
+S6 delta pass16-pass8 min_ns=-0.035
+S6 delta context-index min_ns=-0.013
+S6 delta id_map-index min_ns=6.856
+S6 sizes handle8=8 handle16=16

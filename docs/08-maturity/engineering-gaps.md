@@ -373,15 +373,15 @@ detail, so it is recorded with its evidence rather than taken here.
 ### G-15 — Miri and sanitizers are not in CI (S2, partly closed)
 
 `moonln-abi` contains the repository's only `unsafe`, reviewed by a human and
-exercised by 20 tests.
+exercised by 24 unit tests.
 
 **Evidence collected during this review.** Miri was run on the nightly toolchain
 above, and both crates that contain layout-sensitive or unsafe code pass:
 
 | Crate | Under Miri | Result |
 | --- | --- | --- |
-| `moonln-abi` | 28 tests | All pass, no undefined behaviour reported |
-| `moonln-abi-types` | 25 tests | All pass, no undefined behaviour reported |
+| `moonln-abi` | 47 tests | All pass, no undefined behaviour reported (re-run 2026-11-30, including the conformance suite) |
+| `moonln-abi-types` | 24 tests | All pass, no undefined behaviour reported (re-run 2026-11-30) |
 
 So the `unsafe` in the boundary is sound as far as the tests reach it. The remaining
 gap is that nothing re-runs Miri: a change to the pointer handling is checked by a
@@ -474,7 +474,7 @@ Milestone 2 item rather than a blocked one.
 
 ### G-23 — The .NET tests are a hand-written console harness (S3, open)
 
-`bindings/csharp/MoonLn.Runtime.Tests` is a `Program.cs` with 149 assertions and an
+`bindings/csharp/MoonLn.Runtime.Tests` is a `Program.cs` with 138 assertions and an
 exit code. It works, it is zero-dependency, and it reports one failure at a time
 rather than a test list.
 
