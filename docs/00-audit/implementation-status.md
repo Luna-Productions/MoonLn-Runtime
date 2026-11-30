@@ -5,25 +5,30 @@ not by reading earlier documents. The [repository audit](repository-audit.md) is
 historical snapshot of the greenfield commit and is **not** a description of what
 exists today.
 
-Last verified: `main`, after the first executable slice (`cargo test --workspace`,
-`scripts/check.sh`, the C and C# conformance programs and the benchmark harness all
-pass locally).
+Last verified: `main`, at the engineering-maturity review (`scripts/check.sh`
+passes all 15 steps locally; CI run 46323773677 is green for all twelve runners,
+including macOS and Windows).
+
+This table is the **single source of truth** for what is implemented and how it is
+tested. Other documents link here instead of restating counts: duplicated status
+text is how `AGENTS.md` came to claim there was no execution engine months after
+one existed (`G-01` in [the gap register](../08-maturity/engineering-gaps.md)).
 
 ## 1. Implemented and tested
 
 | Component | What exists | Evidence |
 | --- | --- | --- |
 | `crates/moonln-abi-types` | Status codes, failure classes, `Handle`, `Str`, `AbiVersion`, `Diagnostic`, version constants. No dependencies, no allocation, no `unsafe`. | 21 unit tests, including every struct offset and size |
-| `crates/moonln-core` | The runtime core: `Context`, generation-checked handle table, MoIR v0 decoder, five-rule verifier, stack interpreter with checked arithmetic and a step budget, error type with message truncation. Safe Rust, one dependency (`moonln-abi-types`). | 41 unit tests, 1 doc test and 2 integration tests (`tests/mutation.rs`: 5 000 mutated images, determinism, rejected modules leave no trace) |
-| `crates/moonln-abi` | Nine exported functions: `moonln_abi_version`, `moonln_status_name`, `moonln_status_class`, `moonln_context_create`, `moonln_context_destroy`, `moonln_module_load`, `moonln_module_unload`, `moonln_module_run`, `moonln_context_diagnostic`. Each validates its arguments, contains panics and poisons the Context after one. | 15 unit tests; `ffi/tests/abi_call.c` (100 checks) and `abi_call_cpp.cpp` (10 checks) link the real library, build MoIR images by hand and run them |
-| `tools/archcheck` | Dependency direction, cycles, external dependencies in runtime crates, .NET optionality, `unsafe` allow-list and `SAFETY:` requirement, header/library symbol equality, .NET binding rules (declared entry points, explicit `EntryPoint`, no `PackageReference`) | 26 unit tests; runs clean on the six-member workspace with `--lib` |
+| `crates/moonln-core` | The runtime core: `Context`, generation-checked handle table, MoIR v0 decoder, five-rule verifier, stack interpreter with checked arithmetic and a step budget, error type with message truncation. Safe Rust, one dependency (`moonln-abi-types`). | 41 unit tests, 1 doc test and four integration suites: `tests/mutation.rs` (5 000 mutated images, 2 000 random images), `tests/corpus.rs` (23 committed module images, outcome in the file name), `tests/properties.rs` (2 000 round-trip programs, 2 000 verified programs run twice for determinism), `tests/threading.rs` (Send/Sync asserted at compile time, parallel contexts, shared read-only access) |
+| `crates/moonln-abi` | Nine exported functions: `moonln_abi_version`, `moonln_status_name`, `moonln_status_class`, `moonln_context_create`, `moonln_context_destroy`, `moonln_module_load`, `moonln_module_unload`, `moonln_module_run`, `moonln_context_diagnostic`. Each validates its arguments; a poisoned Context is rejected at the `with_context` choke point, with reading the diagnostic and destroying the Context as the only exceptions. | 16 unit tests, including a deliberate panic inside the boundary (`a_panicking_body_is_contained_and_poisons_the_context`); `ffi/tests/abi_call.c` (100 checks) and `abi_call_cpp.cpp` (10 checks) link the real library, build MoIR images by hand and run them |
+| `tools/archcheck` | Dependency direction, cycles, external dependencies in runtime crates, .NET optionality, `unsafe` allow-list and `SAFETY:` requirement, header/library/baseline symbol equality, .NET binding rules (declared entry points, explicit `EntryPoint`, no `PackageReference`). The reviewed baseline is `ffi/abi-symbols.txt`, so adding or removing a public symbol is a diff a reviewer sees. | 27 unit tests; runs clean on the seven-member workspace with `--lib`; negative-tested by adding a baseline symbol with no export |
 | `bindings/csharp` | `MoonLn.Runtime` over the Tier-1 ABI: `Load()` with host-side major check, `MoonLnContext` (a `SafeHandle`), `MoonLnHandle`, `MoonLnDiagnostic`, `MoonLnStatusClass`, typed errors. Multi-targets `netstandard2.0` and `net8.0`, no NuGet dependency | `MoonLn.Runtime.Tests` runs 94 checks against the real library, parses the header to derive codes and names, and executes a module end to end; exit code 1 on drift |
 | `crates/moonln-cli` | The `moonln` command: `run` (verify and execute, printing the `i64` result), `verify` (decode and verify only), `inspect` (instruction listing with byte offsets). Stable exit codes: 0 success, 1 module failed, 2 bad usage, 3 unreadable file. No dependency beyond the runtime. | 13 unit tests, 6 process-level tests that run the real binary and check exit codes and streams, 1 doc test |
 | `benches/harness` | Benchmark harness (roadmap 1.11): median-of-21 samples for context create/destroy, module load and module run, a committed baseline in `benches/baseline.txt`, and a 10% regression gate | `cargo run --release -p bench -- --check` compares with the baseline; `scripts/check.sh` runs it in report mode |
-| `tools/doccheck` | Documentation integrity: links, anchors, tables, fences, requirement ids, reachability, ADR index, ADR status agreement | 7 unit tests; 40 documents, 0 problems |
+| `tools/doccheck` | Documentation integrity: links, anchors, tables, fences, requirement ids, reachability, ADR index, ADR status agreement, repository-map `exists` claims against disk, and crate coverage of this table | 11 unit tests; 46 documents, 0 problems; negative-tested by injecting a nonexistent path into the map |
 | Toolchain configuration | `rust-toolchain.toml` (1.100.1), `rustfmt.toml`, `clippy.toml`, `deny.toml`, workspace manifest with lints and profiles | `cargo fmt --check`, `cargo clippy -D warnings` and `cargo test` all clean locally |
 | C contract | `ffi/include/moonln.h`, `moonln_version.h` with compile-time layout assertions, and documented lifetime and thread-safety rules per function | Compiles as C11 and C++17 with `-Wall -Wextra -Wpedantic -Werror` |
-| CI | `.github/workflows/ci.yml`: toolchain, fmt, clippy, tests, docs, architecture, C/C++, .NET binding, .NET-free build, dependency policy | Green for all ten jobs at the previous commit; the slice adds a benchmark step |
+| CI | `.github/workflows/ci.yml`: toolchain and lockfile, fmt, clippy, tests, cross-platform (macOS and Windows), docs, architecture, C/C++, .NET binding, .NET-free build, dependency policy | Twelve runners, green at run 46323773677 |
 
 **What "the first executable slice" means, precisely.** A host can create a
 context, load a module image, run it, read an `i64` result, read a diagnostic and
@@ -35,11 +40,11 @@ no calls, no memory, no aggregates, no imports. It is specified in
 
 | Item | Gap |
 | --- | --- |
-| ABI layout on targets other than x86-64 Linux | The layout assertions are compile-time, but CI only builds `ubuntu-latest`. macOS and Windows are untested. |
+| ABI layout on targets other than x86-64 Linux | The Rust suite, the library build and the benchmark harness now run on macOS and Windows, but the C/C++ conformance programs and the .NET binding still run on Linux only |
 | `moonln_abi_version` forward compatibility | A larger `struct_size` is accepted and tested; a host built against a *newer* runtime reading the extra fields is not exercised, because no newer runtime exists. |
-| Panic path | `catch_unwind` and poisoning are implemented and unit-tested through `Context::poison`, but no ABI call can be forced to panic from outside, so the boundary catch is unverified end to end. |
-| Thread safety | The ABI documents contexts as context-affine and the Rust API enforces `&mut`, but no test exercises separate contexts on several threads at once. |
-| Verifier coverage | 5 000 deterministic mutations plus 2 000 random images. That is a smoke test, not coverage-guided fuzzing; a `cargo-fuzz` target is roadmap work. |
+| Verifier and decoder coverage | 5 000 deterministic mutations, 2 000 random images and a 23-file corpus. That is directed testing, not coverage-guided fuzzing; a `cargo-fuzz` target needs a nightly toolchain decision (`G-14`) |
+| Memory safety of the `unsafe` block | Reviewed by hand and exercised by 16 tests, but never run under Miri or AddressSanitizer (`G-15`) |
+| Reproducibility of outputs | Inputs are pinned and `--locked` is enforced; two builds have never been compared byte for byte (`G-19`) |
 | Interpreter performance | Measured by the harness (≈2 ns per instruction on the development machine) but not compared with a second implementation, and not measured on ARM. |
 | `deny.toml` | The policy is wired into CI; the workspace still has no external dependency, so the rules have not yet rejected anything. |
 | .NET binding on .NET Framework | `netstandard2.0` compiles, but only the `net8.0` asset is executed, on Linux. PowerShell 5.1 and .NET Framework 4.8 are unexercised, and `MOONLN_ABI_PATH` does not apply there. |
@@ -59,7 +64,6 @@ described as "the runtime".
 | Module imports, exports, packages | architecture spec §6, `O-04` | Not started (Phase 2) |
 | Capability model | architecture spec §9 | Not started (Phase 2) |
 | AOT / JIT | ADR-0002, ADR-0008 (reserved) | Prototype only (S3) |
-| `moonln-cli` | roadmap 2.7 | Not started |
 | .NetMoon | interop design §5, ADR-0012 (reserved) | Not started (Phase 6). The Phase 1 .NET binding is not .NetMoon: it wraps the C ABI and adds no .NET-side runtime services. |
 | Language bridge recipes (Python, Java, Go, Node) | [language bridges](../02-interop/language-bridges.md) | Documented only; no code in this repository, by policy |
 | Luna Script front-end | luna-script-integration | Not started; lives in a separate repository |
@@ -72,7 +76,7 @@ described as "the runtime".
 | `O-03` value representation | Evidence from S1; recommendation recorded, owner approval outstanding. Blocks every instruction beyond `i64` |
 | `O-04` garbage collection | Evidence from S4; recommendation recorded, owner approval outstanding |
 | `O-06` WebAssembly and browser | Not investigated. No spike was run; nothing in the repository supports a claim either way |
-| `O-11` supported targets | Partially answered: x86-64 Linux is the only target that has been built. No cross-target work has been done |
+| `O-11` supported targets | Partially answered by evidence: Linux x86-64, macOS arm64 and Windows x86-64 are built and tested in CI. Linux ARM64, Windows ARM64, macOS x86-64 and wasm32 have no evidence, so they are not claimed |
 
 ADR-0001 through ADR-0004, ADR-0014 and ADR-0015 remain **Proposed**. The code now
 implements parts of ADR-0004 (the C boundary) and ADR-0014 (classes, diagnostics,

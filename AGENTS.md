@@ -7,9 +7,16 @@ version; the authority is in `docs/`.
 
 MoonLn is the single runtime for the Moon ecosystem: Moon Tool, Moon PlayGame,
 MoonApp, .NetMoon and Luna Script all run on it. The runtime is written in Rust;
-C is the ABI; C# is a binding and .NetMoon. There is no execution engine yet —
-see [docs/00-audit/implementation-status.md](docs/00-audit/implementation-status.md)
-before assuming anything exists.
+C is the ABI; C# is a binding and .NetMoon.
+
+What exists today is one executable vertical slice: a Context with a
+generation-checked handle table, a decoder and five-rule verifier for MoIR v0, a
+stack interpreter for eight `i64` opcodes, nine C ABI functions, the C# binding
+over them, and the `moonln` CLI (`run`, `verify`, `inspect`). There is no heap,
+no garbage collector, no function call, no import and no AOT engine.
+[docs/00-audit/implementation-status.md](docs/00-audit/implementation-status.md)
+is the single source of truth for what is built and how it is tested; do not
+restate its counts elsewhere, link to it.
 
 ## Rules that are not negotiable
 
@@ -32,7 +39,9 @@ before assuming anything exists.
 | A runtime component | `crates/moonln-<component>` | Declare the layer in `docs/01-architecture/component-boundaries.md` |
 | A .NET-side call | `bindings/csharp/MoonLn.Runtime/NativeMethods.cs` | Only symbols the header declares; `archcheck` enforces it |
 | A check on the architecture | `tools/archcheck/src/<rule>.rs` + unit tests | A rule that is not executable is a suggestion |
-| A check on the docs | `tools/doccheck` | Link, anchor, table, id and reachability checks |
+| A check on the docs | `tools/doccheck` | Link, anchor, table, id, reachability, repository-map and crate-coverage checks |
+| A malformed module that must stay rejected | `crates/moonln-core/tests/corpus/` as `bad_<slug>.moir` | The file name states the expected outcome; see `tests/corpus.rs` |
+| A defect in the decoder, verifier or interpreter | A regression file in the corpus first, then the fix | A fixed defect without a corpus file comes back |
 | An experiment | `spikes/s<N>-<topic>/` with `run.sh` and output in `spikes/results/` | Excluded from the workspace; never a dependency |
 | A decision | `docs/03-decisions/ADR-NNNN-<slug>.md` + a row in the ADR index | Numbers 0005–0013 are reserved; next free is 0016 |
 | A document | `docs/<section>/` + a row in `docs/README.md` | Unreachable documents fail the build |
@@ -43,9 +52,10 @@ before assuming anything exists.
 sh scripts/check.sh
 ```
 
-It runs formatting, lints, tests, doccheck, archcheck, the C and C++ conformance
-programs and — when a .NET SDK is installed — the binding's 55 checks. It does
-not stop at the first failure. CI runs the same steps as separate jobs.
+It runs formatting, the lockfile check, lints, tests, benchmarks, doccheck,
+archcheck, the C and C++ conformance programs and — when a .NET SDK is installed —
+the binding's 94 checks. It does not stop at the first failure. CI runs the same
+steps as separate jobs, on Linux, macOS and Windows.
 
 ## What will fail your build, and why
 
@@ -60,9 +70,13 @@ not stop at the first failure. CI runs the same steps as separate jobs.
 | `doccheck: not reachable from docs/README.md` | A new document without an index row |
 | `doccheck: says "accepted" but ... says "proposed"` | An ADR's status was changed in one of its two places; change the other, or revert |
 | `doccheck: missing anchor` | A link to a heading that does not exist; anchors are slugified headings |
+| `doccheck: marked exists but is not in the repository` | The map in `repository-structure.md` outlived a file; fix the map or restore the file |
+| `doccheck: crate ... has no row in the status table` | A new crate nobody can assess; add its row to `implementation-status.md` |
+| `archcheck: exported but not recorded in ffi/abi-symbols.txt` | A public symbol added without review; record it in the same commit |
 
 ## Reading order, if you are new
 
 `README.md` → `docs/README.md` → `docs/glossary.md` when a term is unfamiliar →
 `docs/03-decisions/ADR-index.md` §6 when you want to know what is waiting for a
-decision.
+decision → `docs/08-maturity/maturity-assessment.md` when you want to know how
+mature each part of the engineering is, and what evidence backs the claim.

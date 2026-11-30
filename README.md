@@ -169,6 +169,7 @@ The comparison behind ADR-0002 is in
 | [Luna Script bootstrap](docs/02-interop/luna-script-bootstrap.md) | What the runtime owes before the language can be built |
 | [Derivatives](docs/02-interop/derivative-language-architecture.md) | Profiles, dialects, compatibility |
 | [Implementation status](docs/00-audit/implementation-status.md) | What is built and tested, versus specified |
+| [Engineering maturity](docs/08-maturity/maturity-assessment.md) | How mature each pillar is, what is borrowed from dotnet/runtime, the gap register and the validation matrix |
 | [Glossary](docs/glossary.md) | Every term, with the document that defines it |
 | [Roadmap](docs/04-roadmap/development-roadmap.md) | Phases, gates, exit criteria |
 | [Brand](docs/05-brand/identity.md) | Logo system, palette, and the audit of the previous artwork |

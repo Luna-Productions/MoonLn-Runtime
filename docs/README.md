@@ -34,7 +34,8 @@ Two entry points matter more than the rest:
 | 15a | [Framework requirements](07-consumers/framework-requirements.md) | What do Moon Tool, Moon PlayGame, MoonApp, .NetMoon and Luna Script need from the runtime, and in which order? |
 | 16 | [Spike reports](06-spikes/README.md) | What did the five experiments measure, and what did they conclude? |
 | 17 | [Roadmap](04-roadmap/development-roadmap.md) | What happens in which order, and what proves each phase is done? |
-| 18 | [Visual identity](05-brand/identity.md) | What is the logo system, and what was wrong with the previous artwork? |
+| 18 | [Engineering maturity](08-maturity/maturity-assessment.md) | How mature is MoonLn's engineering per pillar, what does it borrow from dotnet/runtime, which gaps are open, and what evidence closes each one? |
+| 19 | [Visual identity](05-brand/identity.md) | What is the logo system, and what was wrong with the previous artwork? |
 | — | [Glossary](glossary.md) | What does this word mean, and which document defines it? Reference, not reading order. |
 
 ## Document status
@@ -58,6 +59,7 @@ Two entry points matter more than the rest:
 | Implementation status | Living | Verified state of the code, re-checked each phase |
 | Spike reports | Measured | Raw results plus limitations and recommendations |
 | Roadmap | Draft for review | Proposal |
+| Engineering maturity | Living | Assessment with evidence, .NET comparison, gap register, maturity roadmap, validation matrix |
 | Visual identity | Draft for review | Proposal + audit of the supplied artwork |
 | Glossary | Living | Short definitions, each pointing at the document that owns it |
 

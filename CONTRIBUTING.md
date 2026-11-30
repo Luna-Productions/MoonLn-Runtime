@@ -2,20 +2,23 @@
 
 ## Where the project is
 
-MoonLn is in its **architecture phase**. There is no runtime implementation yet,
-and that is deliberate: the project brief requires the fundamental decisions to
-be evaluated and documented before code is written (`C-25`).
+MoonLn has an executable vertical slice — Context, MoIR v0 decoder, verifier,
+interpreter, nine ABI functions, the C# binding and the `moonln` CLI — and the
+architectural decisions that would let it grow beyond eight `i64` opcodes are still
+**Proposed**, not accepted. That combination decides what is worth contributing.
 
-So the most valuable contributions right now are *disagreements* — a requirement
-that is wrong, an assumption that does not hold, an alternative that was
-dismissed too quickly. Reviewing the ADRs is the work.
-
-| Phase | What is accepted |
+| What you want to do | Accepted now |
 | --- | --- |
-| Now | Documentation, ADRs, spikes, the C header contract, CI and tooling |
-| Phase 1+ | Rust crates, tests, benchmarks, C and C++ conformance programs |
-| Now, limited | The .NET binding in `bindings/csharp`: it may only wrap symbols the header already declares ([ADR-0015](docs/03-decisions/ADR-0015-language-bridge-scope.md)) |
-| Phase 6 | .NetMoon: .NET-side runtime services, hosting, guest calls into .NET |
+| Correct documentation, a link, a stale status, a wrong claim | Yes — and it is the highest-value work while the decisions are open |
+| Add a regression case for a defect you found | Yes: a file in `crates/moonln-core/tests/corpus/` with the expected outcome in its name |
+| Harden the existing slice (decoder, verifier, interpreter, ABI, CLI) | Yes, with tests; see [the maturity roadmap](docs/08-maturity/maturity-roadmap.md) Milestone 2 |
+| Challenge an assumption (`A-*`) or argue for a different ADR outcome | Yes: write the ADR, or the issue that precedes it |
+| Add a heap, a collector, calls, imports or an AOT backend | No — blocked by `O-03`, `O-04` and the MoIR evolution that follows them (`C-25`) |
+| Add a second execution engine or a framework to this repository | No (`D-04`) |
+| Extend the .NET binding | Only over symbols the header already declares ([ADR-0015](docs/03-decisions/ADR-0015-language-bridge-scope.md)) |
+
+Reviewing the ADRs is still the most valuable contribution: the six decisions in
+[ADR-index.md](docs/03-decisions/ADR-index.md) §6 gate everything in Milestone 4.
 
 ## Before you start
 
@@ -52,11 +55,12 @@ What it runs, if you want to run a single one:
 
 ```bash
 cargo fmt --all -- --check                     # formatting
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace                         # Rust crates
-cargo run --quiet -p doccheck                  # documentation integrity
-cargo build -p moonln-abi --release
-cargo run --quiet -p archcheck -- --lib target/release/libmoonln_abi.a
+cargo metadata --locked --format-version 1     # the lockfile matches the manifests
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace                # Rust crates
+cargo run --locked --quiet -p doccheck         # documentation integrity
+cargo build --locked -p moonln-abi --release
+cargo run --locked --quiet -p archcheck -- --lib target/release/libmoonln_abi.a
 cc  -std=c11   -Wall -Wextra -Wpedantic -Werror -fsyntax-only \
     -I ffi/include ffi/tests/abi_smoke.c        # header is valid C11
 c++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -fsyntax-only \

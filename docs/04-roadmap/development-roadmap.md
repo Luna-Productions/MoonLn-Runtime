@@ -168,12 +168,17 @@ correctly, and can be driven from Rust, C and the CLI.
 | 2.6 | Partly done. Nine functions, all wrapped in `catch_unwind`, all documented with their error codes and thread-safety class |
 | 2.7 | Done for `run`, `verify` and `inspect`, with stable exit codes and process-level tests. No `bench` subcommand: the harness is `benches/harness`, and a second measurement path would be a second answer |
 | 2.8 | Not started |
-| 2.9 | Partly done. The symbol-surface test runs in `archcheck` and the C conformance program covers every code the slice can reach; the corpus does not exist |
+| 2.9 | Partly done. `archcheck` compares header, library and the reviewed baseline (`ffi/abi-symbols.txt`); the C conformance program covers every code the slice can reach; a 23-file corpus exists in `crates/moonln-core/tests/corpus/` with the expected outcome per file |
 | 2.10 | Not started (ADR-0005 reserved) |
 | 2.11 | Partly done. Startup, load and dispatch are measured with a committed baseline; GC benchmarks wait for the collector |
 
 Read this table as "what is left", not as a score: the phase is defined by its exit
 criteria below, and three of the five are still open.
+
+The *engineering* work that does not depend on a runtime decision — test depth,
+tooling, reproducibility, documentation consistency — is tracked separately in
+[maturity-roadmap.md](../08-maturity/maturity-roadmap.md), so that this table stays a
+statement about runtime capability.
 
 ### Exit criteria
 
