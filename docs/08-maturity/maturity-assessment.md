@@ -54,7 +54,7 @@ number would hide exactly what a reader needs.
 
 | Component | Status | Evidence |
 | --- | --- | --- |
-| Context lifecycle | Implemented and tested | `crates/moonln-core/src/context.rs`; `crates/moonln-core/tests/threading.rs`; ABI `moonln_context_create/destroy` with 16 tests in `crates/moonln-abi/src/context_ops.rs` |
+| Context lifecycle | Implemented and tested | `crates/moonln-core/src/context.rs`; `crates/moonln-core/tests/threading.rs`; ABI `moonln_context_create/destroy`, with 20 tests in `crates/moonln-abi` |
 | Generation-checked handle table | Implemented and tested | `crates/moonln-core/src/handles.rs`; stale-handle tests; `tests/corpus.rs` rejected-module case |
 | MoIR v0 decoder | Implemented and tested | `crates/moonln-core/src/moir.rs`; 23-file corpus in `crates/moonln-core/tests/corpus/`; `tests/properties.rs` round-trip |
 | Verifier, five rules | Implemented and tested | `crates/moonln-core/src/verify.rs`; one rejection test per rule; `tests/mutation.rs` (5 000 mutations, 2 000 random images) |
@@ -100,9 +100,9 @@ owner's to make.
 
 | Layer | Status | Evidence |
 | --- | --- | --- |
-| Unit tests | Implemented and tested | 21 (`moonln-abi-types`), 41 (`moonln-core`), 16 (`moonln-abi`), 13 (`moonln-cli`), 27 (`archcheck`), 11 (`doccheck`) |
+| Unit tests | Implemented and tested | 21 (`moonln-abi-types`), 46 (`moonln-core`), 20 (`moonln-abi`), 13 (`moonln-cli`), 27 (`archcheck`), 11 (`doccheck`) |
 | Integration tests | Implemented and tested | `crates/moonln-cli/tests/cli.rs` runs the real binary and checks exit codes and streams |
-| Conformance tests (C, C++, C#) | Implemented and tested | `ffi/tests/abi_call.c` (100 checks), `abi_call_cpp.cpp` (10), `bindings/csharp/MoonLn.Runtime.Tests` (94) |
+| Conformance tests (C, C++, C#) | Implemented and tested | `ffi/tests/abi_call.c` (100 checks), `abi_call_cpp.cpp` (10), `bindings/csharp/MoonLn.Runtime.Tests` (99) |
 | Regression corpus | Implemented and tested | `crates/moonln-core/tests/corpus/` (23 files, outcome encoded in the name) |
 | Mutation and random-input testing | Implemented and tested | `crates/moonln-core/tests/mutation.rs` |
 | Property-based tests | Implemented and tested | `crates/moonln-core/tests/properties.rs` (hand-rolled, no dependency) |
@@ -110,7 +110,7 @@ owner's to make.
 | Panic-boundary tests | Implemented and tested | `context_ops::tests::a_panicking_body_is_contained_and_poisons_the_context` |
 | Coverage-guided fuzzing (`cargo-fuzz`) | Not investigated | Run once outside the repository: 16.7 million executions in 91 s, 0 crashes (`G-14`); no committed target, because it needs a nightly toolchain and a dev-dependency decision |
 | Persistent fuzz corpus | Implemented and tested | The same corpus, which is what a fuzzer seeds from; not yet fed by a fuzzer |
-| Miri | Not investigated | Run once outside CI: `moonln-abi` (16 tests) and `moonln-abi-types` (22) pass under Miri with no undefined behaviour (`G-15`); not scheduled, so not a gate |
+| Miri | Not investigated | Run once outside CI: `moonln-abi` (20 tests) and `moonln-abi-types` (22) pass under Miri with no undefined behaviour (`G-15`); not scheduled, so not a gate |
 | AddressSanitizer and native sanitizers | Not investigated | No nightly run; the C conformance programs are not built with sanitizers |
 | Coverage measurement | Not investigated | No `cargo-llvm-cov` or equivalent; "tested" is asserted by presence, not by line coverage |
 | Differential testing between engines | Not applicable | One engine exists; meaningful once AOT lands |
@@ -220,7 +220,7 @@ is a measurement, not a safeguard.
 
 | Concern | Status | Evidence |
 | --- | --- | --- |
-| CLI | Implemented and tested | `crates/moonln-cli`: `run`, `verify`, `inspect`; exit codes as contract; 6 process-level tests |
+| CLI | Implemented and tested | `crates/moonln-cli`: `run`, `verify`, `inspect`; exit codes as contract; 7 process-level tests |
 | Module inspection | Implemented and tested | `moonln inspect` prints instructions with byte offsets |
 | Verification diagnostics | Implemented and tested | Status name, message and IR offset on stderr; `moonln_e_verify` names the rule that failed |
 | One command for all checks | Implemented and tested | `scripts/check.sh` (15 steps, does not stop at the first failure) |

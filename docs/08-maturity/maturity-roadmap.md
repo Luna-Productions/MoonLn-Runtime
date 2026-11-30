@@ -10,6 +10,11 @@ Every milestone has exit criteria that can be checked by running something. A
 milestone is not done because the work feels finished; it is done when the listed
 commands pass and the listed documents agree with them.
 
+This is the ordering for the *engineering* lane only. Which runtime work comes
+next, and which of it is blocked on a decision, is
+[the best route](../04-roadmap/best-route.md) — the two lanes may run at the same
+time, but neither may displace the other's spine.
+
 ## 1. Rules for this roadmap
 
 | Rule | Consequence |

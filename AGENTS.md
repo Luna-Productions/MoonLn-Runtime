@@ -18,6 +18,12 @@ no garbage collector, no function call, no import and no AOT engine.
 is the single source of truth for what is built and how it is tested; do not
 restate its counts elsewhere, link to it.
 
+Before starting work, read [the best route](docs/04-roadmap/best-route.md). It
+names which Phase 2 deliverables are unblocked, which are waiting on an open
+decision, and the two lanes (runtime capability, engineering maturity) that must
+not compete for the same change. Starting blocked work is the most expensive
+mistake available here, because the blocked work is all foundation.
+
 ## Rules that are not negotiable
 
 | Rule | Where it comes from |
@@ -54,7 +60,7 @@ sh scripts/check.sh
 
 It runs formatting, the lockfile check, lints, tests, benchmarks, doccheck,
 archcheck, the C and C++ conformance programs and — when a .NET SDK is installed —
-the binding's 94 checks. It does not stop at the first failure. CI runs the same
+the binding's 99 checks. It does not stop at the first failure. CI runs the same
 steps as separate jobs, on Linux, macOS and Windows.
 
 ## What will fail your build, and why

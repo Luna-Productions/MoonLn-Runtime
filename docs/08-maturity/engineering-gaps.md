@@ -21,7 +21,7 @@ Nothing in this register is closed by writing a document.
 ### G-01 — `AGENTS.md` described a repository that no longer existed (S2, fixed)
 
 The file that every new contributor and every agent reads first said *"There is no
-execution engine yet"*, and described the .NET binding as "55 checks" when it has 94.
+execution engine yet"*, and described the .NET binding as "55 checks" when it has 99.
 Both were true in Phase 1 and false since `a7ea169`.
 
 Fixed by rewriting the status paragraph and the pre-commit description to match the
@@ -154,6 +154,59 @@ verifies each `exists` claim against disk) and `check_status_coverage` (every
 negative-tested: injecting `no-such-file.toml # exists` into the map fails with the
 path named.
 
+### G-25 — A handle slot could wrap to generation 0 and name a live object (S1, fixed)
+
+`Table::remove` bumped the slot generation with `wrapping_add(1)`. After 2^32-1
+removals of one slot the generation wraps to 0, which is the all-zero handle a host
+uses for "none" — so `moonln_handle_t{0, 0}` would have resolved to whatever object
+had just been inserted there. Unreachable in practice (2^32 removals of a single
+slot), but it is the one value the design promises can never be live, and the fix is
+three lines.
+
+Fixed: a slot whose generation cannot advance is retired instead of reused, so
+generation 0 stays a sentinel. `Table::insert` also stopped truncating the slot index
+with `as u32` and fails explicitly if the 2^32-slot space is ever exhausted. Two
+tests pin both properties: `an_exhausted_slot_is_retired_instead_of_wrapping_to_zero`
+and `the_all_zero_handle_never_names_a_live_object`.
+
+### G-26 — `moonln` panicked on a non-UTF-8 argument (S2, fixed)
+
+`main` collected arguments with `std::env::args()`, which panics on a path that is
+not valid Unicode. A path is bytes on every Unix system, so `moonln run $'\xff.moir'`
+exited 101 with a panic message — a code the CLI's own `USAGE` contract does not
+define, and the one code a script cannot classify.
+
+Fixed: `args_os()` with an explicit conversion, and an argument that cannot be
+represented is a usage error (exit 2) naming its position. Covered by a process test
+that passes raw bytes, `#[cfg(unix)]` because Windows arguments are UTF-16 by
+construction.
+
+### G-27 — The .NET exception discarded the runtime's diagnostic (S2, fixed)
+
+`MoonLnStatusException` carried the status and its name. The IR offset and the
+runtime's message — the two things that make a rejection actionable, and the entire
+reason the ABI has a diagnostic channel — were left behind: a host that wanted them
+had to call `Diagnostic()` again and hope nothing had failed in between.
+
+Fixed: `ThrowIfFailed` reads the diagnostic and the exception carries `IrOffset`,
+`DiagnosticMessage` and `FailureClass`, with the offset in `Message` so a log line is
+useful by default. Five conformance checks assert it, and the failure to read the
+diagnostic is deliberately ignored — a failure while reporting a failure must not
+replace it.
+
+### G-28 — Two more documents described the binding as it was before the slice (S2, fixed)
+
+The same defect as `G-01`, in two places the earlier sweep missed:
+`bindings/csharp/README.md` said "There is no `Context`, `Module` or `Value`, because
+the runtime has none yet" — `MoonLnContext` and `MoonLnHandle` exist and are
+exercised by 99 checks — and the ADR index's evidence table still claimed
+"46 + 10 + 55 conformance checks pass" against the real 100 + 10 + 99.
+
+Fixed by correcting both. The structural prevention for counts is `G-20`; the
+structural prevention for "this exists" claims is `G-12`'s status coverage, which only
+reads `docs/00-audit/implementation-status.md`, so a README under `bindings/` is still
+reviewed by hand.
+
 ## 2. Open gaps
 
 ### G-14 — No coverage-guided fuzzing in the repository (S2, partly closed)
@@ -202,14 +255,14 @@ detail, so it is recorded with its evidence rather than taken here.
 ### G-15 — Miri and sanitizers are not in CI (S2, partly closed)
 
 `moonln-abi` contains the repository's only `unsafe`, reviewed by a human and
-exercised by 16 tests.
+exercised by 20 tests.
 
 **Evidence collected during this review.** Miri was run on the nightly toolchain
 above, and both crates that contain layout-sensitive or unsafe code pass:
 
 | Crate | Under Miri | Result |
 | --- | --- | --- |
-| `moonln-abi` | 16 tests | All pass, no undefined behaviour reported |
+| `moonln-abi` | 20 tests | All pass, no undefined behaviour reported |
 | `moonln-abi-types` | 22 tests | All pass, no undefined behaviour reported |
 
 So the `unsafe` in the boundary is sound as far as the tests reach it. The remaining
@@ -296,7 +349,7 @@ Milestone 2 item rather than a blocked one.
 
 ### G-23 — The .NET tests are a hand-written console harness (S3, open)
 
-`bindings/csharp/MoonLn.Runtime.Tests` is a `Program.cs` with 94 assertions and an
+`bindings/csharp/MoonLn.Runtime.Tests` is a `Program.cs` with 99 assertions and an
 exit code. It works, it is zero-dependency, and it reports one failure at a time
 rather than a test list.
 

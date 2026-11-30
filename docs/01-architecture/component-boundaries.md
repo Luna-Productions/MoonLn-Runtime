@@ -108,7 +108,7 @@ Backend choice (LLVM vs Cranelift) is an ADR, not an implementation detail; see
 | | |
 | --- | --- |
 | **Responsibility** | Tiered compilation of hot functions, on-stack replacement, deoptimisation, code cache management. |
-| **Must not** | Exist in v0.1. | 
+| **Must not** | Exist in v0.1. |
 | **Depends on** | `moonln-vm` (profiling), `moonln-aot` (codegen). |
 | **Stability** | Tier 3. |
 | **Phase** | 7, conditional on measured demand |

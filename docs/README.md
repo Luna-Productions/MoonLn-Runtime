@@ -9,7 +9,10 @@ Two entry points matter more than the rest:
   [§6 of the ADR index](03-decisions/ADR-index.md#6-what-the-decision-owner-must-decide):
   it lists the six decisions waiting for the owner, with the question each one
   answers and what changes if it is rejected;
-* if a **term is unfamiliar**, read the [glossary](glossary.md).
+* if a **term is unfamiliar**, read the [glossary](glossary.md);
+* if you are **about to write code**, read [the best route](04-roadmap/best-route.md)
+  first: it says which work is unblocked and which is waiting on a decision that
+  nobody has made yet.
 
 ## Reading order
 
@@ -34,6 +37,7 @@ Two entry points matter more than the rest:
 | 15a | [Framework requirements](07-consumers/framework-requirements.md) | What do Moon Tool, Moon PlayGame, MoonApp, .NetMoon and Luna Script need from the runtime, and in which order? |
 | 16 | [Spike reports](06-spikes/README.md) | What did the five experiments measure, and what did they conclude? |
 | 17 | [Roadmap](04-roadmap/development-roadmap.md) | What happens in which order, and what proves each phase is done? |
+| 17a | [Best route](04-roadmap/best-route.md) | Given the open decisions, the open gaps and the phase exit criteria, what is the next thing to do — and what must not be done before it? |
 | 18 | [Engineering maturity](08-maturity/maturity-assessment.md) | How mature is MoonLn's engineering per pillar, what does it borrow from dotnet/runtime, which gaps are open, and what evidence closes each one? |
 | 19 | [Visual identity](05-brand/identity.md) | What is the logo system, and what was wrong with the previous artwork? |
 | — | [Glossary](glossary.md) | What does this word mean, and which document defines it? Reference, not reading order. |
@@ -60,6 +64,7 @@ Two entry points matter more than the rest:
 | Spike reports | Measured | Raw results plus limitations and recommendations |
 | Roadmap | Draft for review | Proposal |
 | Engineering maturity | Living | Assessment with evidence, .NET comparison, gap register, maturity roadmap, validation matrix |
+| Best route | Living | A computed ordering with its inputs named; revised when an input changes |
 | Visual identity | Draft for review | Proposal + audit of the supplied artwork |
 | Glossary | Living | Short definitions, each pointing at the document that owns it |
 
@@ -93,6 +98,7 @@ The project brief asked for ten artefacts. Each maps to exactly one document:
 | Comparison of execution models | [03-decisions/execution-model-comparison.md](03-decisions/execution-model-comparison.md) |
 | Technology decision record (Rust / C / C#) | [03-decisions/ADR-0001-runtime-language-stack.md](03-decisions/ADR-0001-runtime-language-stack.md) |
 | Phased development roadmap | [04-roadmap/development-roadmap.md](04-roadmap/development-roadmap.md) |
+| Best route from the current state | [04-roadmap/best-route.md](04-roadmap/best-route.md) |
 
 Plus one artefact the brief required as a precondition:
 

@@ -116,7 +116,7 @@ Interpreter implementation, module format, any Luna Script work, any .NET code.
 | 1.3 | Architecture checks | Done as `tools/archcheck`: layers, cycles, external dependencies, .NET optionality, `unsafe` policy, header/library symbols |
 | 1.4 | CI | `.github/workflows/ci.yml` with ten jobs, including the .NET-free build and the .NET binding. Green on GitHub. The first run failed the dependency-policy job for three reasons no local check covered, which is why `scripts/check.sh` now runs cargo-deny too |
 | 1.5–1.9 | Spikes S1–S5 | Done, with raw output committed under `spikes/results/` and a report per spike |
-| 1.10 | `moonln_abi_version`, `moonln_status_name`, C program | Done, and extended: nine functions, `ffi/tests/abi_call.c` runs 100 checks against the built library, the C++ variant 10, and the .NET binding 94 |
+| 1.10 | `moonln_abi_version`, `moonln_status_name`, C program | Done, and extended: nine functions, `ffi/tests/abi_call.c` runs 100 checks against the built library, the C++ variant 10, and the .NET binding 99 |
 | 1.11 | Benchmark harness skeleton | Done. `benches/harness` measures context create/destroy, module load and module run, records a baseline in `benches/baseline.txt` and gates a 10% regression |
 
 ### Exit criteria, assessed
@@ -174,6 +174,10 @@ correctly, and can be driven from Rust, C and the CLI.
 
 Read this table as "what is left", not as a score: the phase is defined by its exit
 criteria below, and three of the five are still open.
+
+This page states the phases; it does not order the work inside them. The ordering,
+including which deliverables are blocked on which decision and which lane can move
+while the spine waits, is [the best route](best-route.md).
 
 The *engineering* work that does not depend on a runtime decision — test depth,
 tooling, reproducibility, documentation consistency — is tracked separately in
