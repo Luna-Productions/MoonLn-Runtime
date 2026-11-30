@@ -37,7 +37,7 @@ runtime has to know what it is blocking.
 | Deterministic diagnostics with an offset | An editor shows an error on a line, not a status code | `moonln_context_diagnostic`, `ir_offset`, message |
 | Fast startup and small footprint | Tools are spawned per keystroke or per file in a loop | Benchmarked context create/destroy and module load |
 | A stable module format | Tools are released independently of the runtime | MoIR is versioned and Tier 1 |
-| Inspection of a module without running it | Disassembly, size reports, dependency listing | Not implemented: needs the inspection API (`moonln-debug`, roadmap 2.7) |
+| Inspection of a module without running it | Disassembly, size reports, dependency listing | Partly: `moonln inspect` disassembles with byte offsets; size and dependency reports, and an API a tool can call without spawning the CLI, need `moonln-debug` (roadmap 2.7) |
 
 **Must not** implement its own parser, verifier or IR. A second verifier is a
 second answer to "is this valid", and the two will disagree.
@@ -101,6 +101,11 @@ The short version of what the runtime owes the language, in dependency order:
 
 None of these exist yet. That is the honest answer to "can Luna Script run on
 MoonLn today": no, and the first blocker is `O-03`.
+
+What a compiler *can* do today is smaller and real: emit [MoIR v0](../02-interop/moir-v0.md)
+for a program that computes one `i64` and returns it, and check itself against the
+[published conformance vectors](../02-interop/moir-v0-conformance.md). That is the
+runtime half of the language conformance suite, and it is executable now.
 
 ## 7. Cross-cutting demands, ranked
 
