@@ -26,11 +26,10 @@ heap layout — is the foundation everything else is laid on.
 `[CONFIRMED]` and working: an `i64`-only stack machine with a 12-byte container, a
 verifier, a checked-arithmetic interpreter, a generation-checked handle table, a
 nine-function C ABI, and four independent consumers — Rust, C, C++ and C#, plus
-the `moonln` CLI. It is exercised by 100 C checks, 10 C++ checks and 99 C# checks,
-plus the Rust suite recorded in
-[implementation status](../00-audit/implementation-status.md) — which is the
-single source of truth for those counts, and is why they are not restated here. No
-document in this repository claims a capability the build does not demonstrate.
+the `moonln` CLI. It is exercised by 100 C checks, 10 C++ checks, 99 C# checks and
+the Rust suite; [implementation status](../00-audit/implementation-status.md) is
+the single source of truth for every one of those counts. No document in this
+repository claims a capability the build does not demonstrate.
 
 **The ceiling:** every remaining Phase 2 deliverable needs a *value model* the
 current one does not have. There is one type — `i64` — no heap, no objects, no
