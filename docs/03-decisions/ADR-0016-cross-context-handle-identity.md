@@ -183,9 +183,10 @@ the value without changing its size, which is worse than a size change — a hos
 compiled against the old header would pass a valid-looking number that the new
 library interprets as a token index.
 
-Because `MOONLN_ABI_VERSION` is already `1` and the header is marked pre-1.0, a
-break now costs one header edit, one binding edit, one C++ test edit and a
-version bump. After 1.0 the same change costs a major ABI version and a
+Because `MOONLN_ABI_MAJOR` is still `0` (`0.1.0`), a break now costs one header
+edit, one binding edit, one C++ test edit and the major bump from `0.1.0` to
+`1.0.0` — the same bump that reaching 1.0 needs anyway, so no version number is
+spent on it. After 1.0 the same change would consume a major version of its own. After 1.0 the same change costs a major ABI version and a
 compatibility shim. **This is the axis that makes the decision urgent rather than
 merely desirable.**
 
@@ -301,14 +302,15 @@ cost on every call, for a threat the ABI does not have.
 | Widening costs nothing measurable here | S6: 16-byte pass −0.035 ns, extra compare −0.013 ns, minimum of seven rounds of 20 M calls |
 | The "compatible" alternatives are the expensive ones | S6: hash-map resolution +6.856 ns per call; C caps the process at 4 096 contexts; B caps it at 2³² loads |
 | Windows pays for the widening | Microsoft x64 calling convention: arguments that are not 1, 2, 4 or 8 bytes "must be passed by reference" |
-| Now is the cheapest moment | No release, one binding, `MOONLN_ABI_VERSION` already pre-1.0 |
+| Now is the cheapest moment | No release, one binding, `MOONLN_ABI_MAJOR` is `0` |
 | The change is mechanically verifiable | The conformance suite is replayed by three readers (core, C ABI, .NET) and the handle tests already exist |
 
 ## 6. Consequences
 
 If accepted:
 
-* `Handle` becomes 16 bytes; `MOONLN_ABI_VERSION` moves to `2`; the header, the
+* `Handle` becomes 16 bytes; `MOONLN_ABI_MAJOR` moves to `1` and `MOONLN_ABI_MINOR`
+  to `0` (a major bump, because the struct layout changes); the header, the
   C# binding, the C++ conformance program and the Rust types all change in one
   commit, and the static assertions are updated with them.
 * `Context::new` draws a 64-bit identifier; resolution compares it first and
