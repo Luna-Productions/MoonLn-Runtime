@@ -5,14 +5,16 @@ not by reading earlier documents. The [repository audit](repository-audit.md) is
 historical snapshot of the greenfield commit and is **not** a description of what
 exists today.
 
-Last verified: `main` at `68790f5`, at the runtime-hardening pass
-(`scripts/check.sh` passes all 15 steps locally; CI run 46330272457 is green for
+Last verified: `main` at `5f64ce7`, the commit before this document-only change
+(`scripts/check.sh` passes all 15 steps locally; CI run 46332893389 is green for
 every runner, including macOS and Windows).
 
 This table is the **single source of truth** for what is implemented and how it is
-tested. Other documents link here instead of restating counts: duplicated status
-text is how `AGENTS.md` came to claim there was no execution engine months after
-one existed (`G-01` in [the gap register](../08-maturity/engineering-gaps.md)).
+tested. Several documents still restate a count; `G-20` in
+[the gap register](../08-maturity/engineering-gaps.md) tracks them, and a count
+elsewhere that disagrees with this table is a defect in that document, not a second
+opinion. Duplicated status text is how `AGENTS.md` came to claim there was no
+execution engine after one existed (`G-01`).
 
 ## 1. Implemented and tested
 
@@ -22,7 +24,7 @@ one existed (`G-01` in [the gap register](../08-maturity/engineering-gaps.md)).
 | `crates/moonln-core` | The runtime core: `Context`, generation-checked handle table, MoIR v0 decoder, five-rule verifier, stack interpreter with checked arithmetic and a step budget, error type with message truncation. Safe Rust, one dependency (`moonln-abi-types`). | 49 unit tests, 1 doc test and seven integration suites: `tests/mutation.rs` (5 000 mutated images, 2 000 random images), `tests/corpus.rs` (26 committed module images, outcome in the file name), `tests/properties.rs` (2 000 round-trip programs, 2 000 verified programs run twice for determinism), `tests/threading.rs` (Send/Sync asserted at compile time, parallel contexts, shared read-only access), `tests/semantics.rs` (a second implementation of the instruction set as an oracle: an exhaustive operand matrix over the `i64` edges and 3 000 random programs compared with it), `tests/limits.rs` (every documented limit at `limit − 1`, `limit` and `limit + 1`, including the largest legal module), `tests/handles.rs` (5 000 slot reuses, interleaved objects, generation-zero sentinel) |
 | `crates/moonln-abi` | Nine exported functions: `moonln_abi_version`, `moonln_status_name`, `moonln_status_class`, `moonln_context_create`, `moonln_context_destroy`, `moonln_module_load`, `moonln_module_unload`, `moonln_module_run`, `moonln_context_diagnostic`. Each validates its arguments; a poisoned Context is rejected at the `with_context` choke point, with reading the diagnostic and destroying the Context as the only exceptions. | 16 unit tests, including a deliberate panic inside the boundary (`a_panicking_body_is_contained_and_poisons_the_context`); `ffi/tests/abi_call.c` (100 checks) and `abi_call_cpp.cpp` (10 checks) link the real library, build MoIR images by hand and run them |
 | `tools/archcheck` | Dependency direction, cycles, external dependencies in runtime crates, .NET optionality, `unsafe` allow-list and `SAFETY:` requirement, header/library/baseline symbol equality, .NET binding rules (declared entry points, explicit `EntryPoint`, no `PackageReference`). The reviewed baseline is `ffi/abi-symbols.txt`, so adding or removing a public symbol is a diff a reviewer sees. | 27 unit tests; runs clean on the seven-member workspace with `--lib`; negative-tested by adding a baseline symbol with no export |
-| `bindings/csharp` | `MoonLn.Runtime` over the Tier-1 ABI: `Load()` with host-side major check, `MoonLnContext` (a `SafeHandle`), `MoonLnHandle`, `MoonLnDiagnostic`, `MoonLnStatusClass`, typed errors. Multi-targets `netstandard2.0` and `net8.0`, no NuGet dependency | `MoonLn.Runtime.Tests` runs 114 checks against the real library, parses the header to derive codes and names, and executes a module end to end; exit code 1 on drift |
+| `bindings/csharp` | `MoonLn.Runtime` over the Tier-1 ABI: `Load()` with host-side major check, `MoonLnContext` (a `SafeHandle`), `MoonLnHandle`, `MoonLnDiagnostic`, `MoonLnStatusClass`, typed errors. Multi-targets `netstandard2.0` and `net8.0`, no NuGet dependency | `MoonLn.Runtime.Tests` runs 117 checks against the real library, parses the header to derive codes and names, and executes a module end to end; exit code 1 on drift |
 | `crates/moonln-cli` | The `moonln` command: `run` (verify and execute, printing the `i64` result), `verify` (decode and verify only), `inspect` (instruction listing with byte offsets). Stable exit codes: 0 success, 1 module failed, 2 bad usage, 3 unreadable file. No dependency beyond the runtime. | 16 unit tests, 16 process-level tests that run the real binary and check exit codes and streams, 1 doc test |
 | `benches/harness` | Benchmark harness (roadmap 1.11): median-of-21 samples for context create/destroy, module load and module run, a committed baseline in `benches/baseline.txt`, and a 10% regression gate | `cargo run --release -p bench -- --check` compares with the baseline; `scripts/check.sh` runs it in report mode |
 | `tools/doccheck` | Documentation integrity: links, anchors, tables, fences, requirement ids, reachability, ADR index, ADR status agreement, repository-map `exists` claims against disk, and crate coverage of this table | 11 unit tests; 46 documents, 0 problems; negative-tested by injecting a nonexistent path into the map |

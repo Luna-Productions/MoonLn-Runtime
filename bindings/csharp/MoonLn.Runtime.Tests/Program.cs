@@ -326,6 +326,37 @@ namespace MoonLn.Tests
 
                 Check(rejected, "a module that fails verification is rejected");
 
+                // A null image is a host bug and is caught in C#, before the boundary:
+                // the ABI would read it as "no bytes", which is a different complaint.
+                bool nullRejected = false;
+                try
+                {
+                    context.Load(null!);
+                }
+                catch (ArgumentNullException)
+                {
+                    nullRejected = true;
+                }
+
+                Check(nullRejected, "a null image is rejected before the call");
+
+                // An empty image reaches the boundary as length zero, which is the one
+                // case where the marshaller may pass a null pointer with a length that
+                // says it is legal: the runtime must still answer VERIFY, not crash.
+                bool emptyRejected = false;
+                try
+                {
+                    context.Load(Array.Empty<byte>());
+                }
+                catch (MoonLnStatusException exception)
+                {
+                    emptyRejected = exception.Status == MoonLnStatus.Verify;
+                }
+
+                Check(emptyRejected, "an empty image is a malformed module, not a crash");
+                Check(context.Diagnostic().Code == MoonLnStatus.Verify,
+                    "the empty image leaves a diagnostic behind");
+
                 // The exception carries the runtime's diagnostic, so a .NET host does
                 // not have to call Diagnostic() again and guess which failure it is
                 // describing.

@@ -60,7 +60,7 @@ sh scripts/check.sh
 
 It runs formatting, the lockfile check, lints, tests, benchmarks, doccheck,
 archcheck, the C and C++ conformance programs and — when a .NET SDK is installed —
-the binding's 114 checks. It does not stop at the first failure. CI runs the same
+the binding's 117 checks. It does not stop at the first failure. CI runs the same
 steps as separate jobs, on Linux, macOS and Windows.
 
 ## What will fail your build, and why
