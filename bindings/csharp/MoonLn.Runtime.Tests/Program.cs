@@ -51,6 +51,7 @@ namespace MoonLn.Tests
             CheckStatusClasses();
             CheckSlice();
             CheckHostMistakes();
+            CheckConformanceVectors(repositoryRoot);
 
             Console.WriteLine($"csharp binding: {_checks} checks, {_failures} failure(s)");
             return _failures == 0 ? 0 : 1;
@@ -482,6 +483,104 @@ namespace MoonLn.Tests
         }
 
         // ----------------------------------------------------------- harness ---
+
+        /// <summary>
+        /// Runs the published conformance vectors through the binding.
+        /// </summary>
+        /// <remarks>
+        /// docs/02-interop/moir-v0-conformance.md is the contract a .NET language
+        /// implementer reads before writing an emitter. A table the binding does not
+        /// satisfy is a table that lies about the runtime behind it, so every row is
+        /// executed here exactly as it is written there.
+        /// </remarks>
+        private static void CheckConformanceVectors(string repositoryRoot)
+        {
+            string path = Path.Combine(repositoryRoot, "docs", "02-interop", "moir-v0-conformance.md");
+            if (!File.Exists(path))
+            {
+                Check(false, "the conformance document exists");
+                return;
+            }
+
+            var rows = new List<(string Name, byte[] Image, string Expected)>();
+            foreach (string line in File.ReadLines(path))
+            {
+                string trimmed = line.Trim();
+                if (!trimmed.StartsWith("| `", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                // `| `name` | `hex` | outcome |` splits into five pieces; the first
+                // and last are empty. Anything with another shape is prose.
+                string[] cells = trimmed.Split('|');
+                if (cells.Length != 5)
+                {
+                    continue;
+                }
+
+                string name = cells[1].Trim().Trim('`');
+                string hex = cells[2].Trim().Trim('`');
+                string expected = cells[3].Trim();
+                if (name.Length == 0 || hex.Length == 0 || hex.Length % 2 != 0)
+                {
+                    continue;
+                }
+
+                var image = new byte[hex.Length / 2];
+                bool hexOnly = true;
+                for (int index = 0; index < image.Length; index++)
+                {
+                    if (!byte.TryParse(hex.Substring(index * 2, 2), NumberStyles.HexNumber,
+                            CultureInfo.InvariantCulture, out image[index]))
+                    {
+                        hexOnly = false;
+                        break;
+                    }
+                }
+
+                if (hexOnly)
+                {
+                    rows.Add((name, image, expected));
+                }
+            }
+
+            Check(rows.Count >= 15, $"the conformance table parses ({rows.Count} rows)");
+
+            foreach ((string name, byte[] image, string expected) in rows)
+            {
+                string observed;
+                using (var context = MoonLnContext.Create())
+                {
+                    try
+                    {
+                        MoonLnHandle module = context.Load(image);
+                        try
+                        {
+                            observed = "`" + context.Run(module).ToString(CultureInfo.InvariantCulture) + "`";
+                        }
+                        catch (MoonLnStatusException exception) when (exception.Status == MoonLnStatus.Trap)
+                        {
+                            observed = "trap";
+                        }
+                    }
+                    catch (MoonLnStatusException exception)
+                    {
+                        Check(exception.Status == MoonLnStatus.Verify,
+                            $"vector {name}: a rejection is VERIFY, not {exception.Status}");
+                        MoonLnDiagnostic diagnostic = context.Diagnostic();
+                        Check(diagnostic.Code == MoonLnStatus.Verify,
+                            $"vector {name}: the rejection is recorded in the diagnostic");
+                        Check(diagnostic.MessageText.Length > 0,
+                            $"vector {name}: the diagnostic says what is wrong");
+                        observed = "rejected";
+                    }
+                }
+
+                Check(observed == expected,
+                    $"vector {name}: the document says {expected}, the binding observed {observed}");
+            }
+        }
 
         private static void Check(bool condition, string description)
         {

@@ -26,7 +26,7 @@ heap layout — is the foundation everything else is laid on.
 `[CONFIRMED]` and working: an `i64`-only stack machine with a 12-byte container, a
 verifier, a checked-arithmetic interpreter, a generation-checked handle table, a
 nine-function C ABI, and four independent consumers — Rust, C, C++ and C#, plus
-the `moonln` CLI. It is exercised by 154 C checks, 10 C++ checks, 117 C# checks and
+the `moonln` CLI. It is exercised by 154 C checks, 10 C++ checks, 149 C# checks and
 the Rust suite; [implementation status](../00-audit/implementation-status.md) is
 the single source of truth for every one of those counts. No document in this
 repository claims a capability the build does not demonstrate.

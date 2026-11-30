@@ -39,7 +39,7 @@ deleted rather than trusted.
 | `abi_call.c` linked against the release library | The C ABI works end to end: 154 assertions over lifecycle, handles, traps, diagnostics | A status code changes meaning | Linux |
 | `abi_call_cpp.cpp` linked against the release library | The same contract from C++: 10 assertions | The header's linkage specification breaks | Linux |
 | `dotnet build` (netstandard2.0 + net8.0) | The binding compiles against both targets | A `SafeHandle` override is removed | Linux |
-| `dotnet run` on `MoonLn.Runtime.Tests` | 117 assertions over the binding, with codes and names parsed from the header | The header and the binding drift | Linux |
+| `dotnet run` on `MoonLn.Runtime.Tests` | 149 assertions over the binding, with codes and names parsed from the header and the published conformance vectors replayed through it | The header and the binding drift | Linux |
 | `dotnet build` with no .NET on the machine (CI `no-dotnet` job) | The runtime does not require .NET | A `build.rs` or a `crates/` dependency pulls in .NET | Linux |
 | `cargo deny check` | Licences, advisories, wildcards, registries and git sources follow policy | A GPL dependency is added | Linux |
 | `rustc --version` compared with `rust-toolchain.toml` | The compiler is the pinned one | A contributor builds with a newer stable | Linux |

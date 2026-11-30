@@ -474,7 +474,7 @@ Milestone 2 item rather than a blocked one.
 
 ### G-23 — The .NET tests are a hand-written console harness (S3, open)
 
-`bindings/csharp/MoonLn.Runtime.Tests` is a `Program.cs` with 117 assertions and an
+`bindings/csharp/MoonLn.Runtime.Tests` is a `Program.cs` with 149 assertions and an
 exit code. It works, it is zero-dependency, and it reports one failure at a time
 rather than a test list.
 
