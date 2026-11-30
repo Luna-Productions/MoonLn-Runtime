@@ -11,8 +11,9 @@
 //! 5. `moonln-netmoon` is never a mandatory dependency;
 //! 6. `unsafe` appears only in allow-listed crates, and always with a `SAFETY:`
 //!    comment;
-//! 7. the header's declared functions and the library's exported `moonln_`
-//!    symbols are the same set (needs `--lib`);
+//! 7. the header's declared functions, the library's exported `moonln_` symbols
+//!    and the reviewed baseline in `ffi/abi-symbols.txt` are the same set (needs
+//!    `--lib`);
 //! 8. the .NET binding calls only header-declared symbols, names every entry
 //!    point explicitly, and takes no package reference.
 //!
@@ -212,6 +213,31 @@ fn check_symbols(root: &Path, library: &Path) -> Vec<String> {
         findings.push(format!(
             "{extra}: exported by {} but not declared in ffi/include/moonln.h",
             library.display()
+        ));
+    }
+
+    findings.extend(check_baseline(root, &exported));
+    findings
+}
+
+/// Compares the exported symbols with the reviewed baseline, so a public surface
+/// change is a diff in `ffi/abi-symbols.txt` rather than an invisible one.
+fn check_baseline(root: &Path, exported: &BTreeSet<String>) -> Vec<String> {
+    let path = root.join("ffi").join("abi-symbols.txt");
+    let Ok(text) = fs::read_to_string(&path) else {
+        return vec![format!("{}: not found", path.display())];
+    };
+    let baseline: BTreeSet<String> = symbols::baseline_symbols(&text).into_iter().collect();
+    let mut findings = Vec::new();
+
+    for added in exported.difference(&baseline) {
+        findings.push(format!(
+            "{added}: exported but not recorded in ffi/abi-symbols.txt; adding a symbol is a minor ABI change, so record it in the same commit"
+        ));
+    }
+    for removed in baseline.difference(exported) {
+        findings.push(format!(
+            "{removed}: recorded in ffi/abi-symbols.txt but not exported; removing a symbol is a breaking change and needs an ADR"
         ));
     }
     findings

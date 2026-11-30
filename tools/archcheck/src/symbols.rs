@@ -4,6 +4,12 @@
 //! `moonln_` symbols the library actually exports must be the same set. A symbol
 //! in the library but not the header is an undocumented commitment; a symbol in
 //! the header but not the library is a link error waiting for a customer.
+//!
+//! `ffi/abi-symbols.txt` is the reviewed baseline of that set. Comparing the
+//! library with the baseline as well turns every public surface change into a
+//! visible diff in a file a reviewer reads, which is the part the header and
+//! library comparison cannot provide: both sides can change together and still be
+//! wrong.
 
 /// Removes C comments so declarations inside them are not mistaken for code.
 pub(crate) fn strip_comments(text: &str) -> String {
@@ -69,6 +75,20 @@ pub(crate) fn header_functions(header: &str) -> Vec<String> {
     names
 }
 
+/// The reviewed baseline from `ffi/abi-symbols.txt`: `#` comments and blank lines
+/// are ignored, everything else is one symbol name.
+pub(crate) fn baseline_symbols(text: &str) -> Vec<String> {
+    let mut names: Vec<String> = text
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .map(str::to_string)
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
 /// Every `moonln_*` symbol defined by the library, from `nm -g --defined-only`.
 pub(crate) fn library_symbols(nm_output: &str) -> Vec<String> {
     let mut names: Vec<String> = nm_output
@@ -92,7 +112,7 @@ pub(crate) fn library_symbols(nm_output: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{header_functions, library_symbols, strip_comments};
+    use super::{baseline_symbols, header_functions, library_symbols, strip_comments};
 
     #[test]
     fn finds_declared_functions_and_ignores_types_and_macros() {
@@ -118,6 +138,15 @@ mod tests {
         assert!(!stripped.contains('e'));
         assert!(stripped.contains('a'));
         assert!(stripped.contains('f'));
+    }
+
+    #[test]
+    fn reads_the_baseline_without_comments() {
+        let text = "# a comment\n\nmoonln_status_name\nmoonln_abi_version\nmoonln_status_name\n";
+        assert_eq!(
+            baseline_symbols(text),
+            ["moonln_abi_version", "moonln_status_name"]
+        );
     }
 
     #[test]

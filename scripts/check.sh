@@ -31,14 +31,16 @@ skip() {
 }
 
 run "formatting"        cargo fmt --all -- --check
-run "lints"             cargo clippy --workspace --all-targets -- -D warnings
-run "rust tests"        cargo test --workspace
+# The redirection lives inside the shell so the step header still reaches stdout.
+run "lockfile"          sh -c 'cargo metadata --locked --format-version 1 > /dev/null'
+run "lints"             cargo clippy --locked --workspace --all-targets -- -D warnings
+run "rust tests"        cargo test --locked --workspace
 # Report-only: a shared machine is too noisy to gate on, so the 10% baseline gate
 # (benches/baseline.txt) is for a developer's own machine, not for this script.
-run "benchmarks"        cargo run --release --quiet -p bench -- --report
-run "documentation"     cargo run --quiet -p doccheck
-run "runtime library"   cargo build -p moonln-abi --release
-run "architecture"      cargo run --quiet -p archcheck -- --lib target/release/libmoonln_abi.a
+run "benchmarks"        cargo run --locked --release --quiet -p bench -- --report
+run "documentation"     cargo run --locked --quiet -p doccheck
+run "runtime library"   cargo build --locked -p moonln-abi --release
+run "architecture"      cargo run --locked --quiet -p archcheck -- --lib target/release/libmoonln_abi.a
 
 run "C header (C11)"    cc -std=c11 -Wall -Wextra -Wpedantic -Werror -fsyntax-only \
                             -I ffi/include ffi/tests/abi_smoke.c

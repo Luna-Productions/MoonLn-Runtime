@@ -1,0 +1,24 @@
+# The C ABI symbol baseline: every symbol the library is allowed to export.
+#
+# `archcheck --lib` compares this list with the library's exported `moonln_*`
+# symbols in both directions, so the diff of this file is the review of a public
+# surface change:
+#
+#   * adding a symbol is a minor ABI change -- add the line here in the same
+#     commit as the header declaration, the implementation and a conformance
+#     check in ffi/tests/abi_call.c;
+#   * removing or renaming a symbol is a breaking change -- it needs an ADR that
+#     supersedes the current boundary decision, and a version bump of the ABI
+#     major, not an edit to this file.
+#
+# Sorted, one symbol per line, no types or signatures: the header carries those,
+# and duplicating them here would create a second contract to keep in sync.
+moonln_abi_version
+moonln_context_create
+moonln_context_destroy
+moonln_context_diagnostic
+moonln_module_load
+moonln_module_run
+moonln_module_unload
+moonln_status_class
+moonln_status_name

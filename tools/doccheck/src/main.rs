@@ -8,7 +8,9 @@
 //! 4. a requirement identifier referenced but not defined in the register;
 //! 5. a document under `docs/` unreachable from `docs/README.md`;
 //! 6. an ADR file missing from `docs/03-decisions/ADR-index.md`;
-//! 7. an ADR whose status disagrees with its row in that index.
+//! 7. an ADR whose status disagrees with its row in that index;
+//! 8. a path the repository map marks `exists` that is not on disk;
+//! 9. a runtime crate with no row in the implementation status table.
 //!
 //! Standard library only: the check must run on a bare checkout, before any
 //! dependency is fetched.
@@ -25,6 +27,10 @@ const INDEX_DOC: &str = "docs/README.md";
 const ADR_DIR: &str = "docs/03-decisions";
 const ADR_INDEX: &str = "docs/03-decisions/ADR-index.md";
 const SKIP_DIRS: [&str; 4] = [".git", ".openhands", "node_modules", "target"];
+const STRUCTURE_MAP: &str = "docs/01-architecture/repository-structure.md";
+const STATUS_DOC: &str = "docs/00-audit/implementation-status.md";
+
+mod map;
 
 /// The four states an ADR may be in. Anything else is a typo or an invention.
 const STATUS_KEYWORDS: [&str; 4] = ["proposed", "accepted", "rejected", "superseded"];
@@ -52,6 +58,8 @@ fn main() -> ExitCode {
     findings.extend(check_reachability(&root, &docs));
     findings.extend(check_adr_index(&root, &docs));
     findings.extend(check_adr_status(&root, &docs));
+    findings.extend(check_repository_map(&root, &docs));
+    findings.extend(check_status_coverage(&root, &docs));
 
     for finding in &findings {
         eprintln!("error: {finding}");
@@ -459,6 +467,89 @@ fn check_adr_status(root: &Path, docs: &HashMap<PathBuf, String>) -> Vec<String>
     findings
 }
 
+/// Every path the repository map marks `exists` must be on disk.
+///
+/// The map is the document a newcomer uses to learn what is real. A path marked
+/// `exists` that is not there is either a deleted component the map still sells or
+/// a component the map moved — both send someone to the wrong place.
+fn check_repository_map(root: &Path, docs: &HashMap<PathBuf, String>) -> Vec<String> {
+    let path = root.join(STRUCTURE_MAP);
+    let Some(text) = docs.get(&path) else {
+        return vec![format!("{STRUCTURE_MAP}: not found")];
+    };
+
+    map::entries(text)
+        .into_iter()
+        .filter(|entry| entry.claims_exists)
+        .filter(|entry| !root.join(&entry.path).exists())
+        .map(|entry| {
+            format!(
+                "{STRUCTURE_MAP}: `{}` is marked exists but is not in the repository",
+                entry.path
+            )
+        })
+        .collect()
+}
+
+/// Every crate under `crates/` must appear in the implementation status table.
+///
+/// The status table is where "what exists and how well is it tested" is answered.
+/// A crate that is missing from it is a component nobody can assess, which is how
+/// a half-finished subsystem becomes invisible.
+fn check_status_coverage(root: &Path, docs: &HashMap<PathBuf, String>) -> Vec<String> {
+    let status_path = root.join(STATUS_DOC);
+    let Some(status) = docs.get(&status_path) else {
+        return vec![format!("{STATUS_DOC}: not found")];
+    };
+
+    let manifest_path = root.join("Cargo.toml");
+    let Ok(manifest) = fs::read_to_string(&manifest_path) else {
+        return vec![format!("{}: not readable", manifest_path.display())];
+    };
+
+    let mut findings = Vec::new();
+    for member in workspace_members(&manifest) {
+        let Some(name) = member.strip_prefix("crates/") else {
+            continue;
+        };
+        if !status.contains(name) {
+            findings.push(format!(
+                "{STATUS_DOC}: crate `{name}` has no row in the status table"
+            ));
+        }
+    }
+    findings
+}
+
+/// The quoted members of the workspace `members` array, from the root manifest.
+fn workspace_members(manifest: &str) -> Vec<String> {
+    let mut members = Vec::new();
+    let mut in_members = false;
+    for line in manifest.lines() {
+        let line = line.trim();
+        if in_members {
+            let item = line.trim_start_matches(',').trim();
+            if let Some(rest) = item.strip_prefix('"') {
+                if let Some(name) = rest.split('"').next() {
+                    members.push(name.to_string());
+                    continue;
+                }
+            }
+            if line.contains(']') {
+                in_members = false;
+            }
+            continue;
+        }
+        if line.starts_with("members") && line.contains('[') {
+            in_members = true;
+            if line.contains(']') {
+                in_members = false;
+            }
+        }
+    }
+    members
+}
+
 fn is_adr_path(path: &Path) -> bool {
     path.file_name()
         .and_then(|name| name.to_str())
@@ -494,6 +585,12 @@ fn display(root: &Path, path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn workspace_members_are_read_from_the_root_manifest() {
+        let manifest = "\n[workspace]\nmembers = [\n  \"crates/a\",\n  \"tools/b\",\n]\nexclude = [\"spikes\"]\n";
+        assert_eq!(workspace_members(manifest), ["crates/a", "tools/b"]);
+    }
 
     #[test]
     fn anchors_drop_punctuation_and_lowercase() {

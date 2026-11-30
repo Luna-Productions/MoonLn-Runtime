@@ -33,6 +33,10 @@ jobs:
             echo "::error::rustc is $active but rust-toolchain.toml pins $pinned"
             exit 1
           }
+      # --locked: a commit that changes Cargo.lock must change it on purpose, in
+      # the same commit, not as a side effect of CI resolving a fresh graph.
+      - name: Lockfile matches the manifests
+        run: cargo metadata --locked --format-version 1 > /dev/null
 
   fmt:
     name: rustfmt
@@ -46,14 +50,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
   test:
     name: unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cargo test --workspace
+      - run: cargo test --locked --workspace
 
   cross-platform:
     name: build and test on ${{ matrix.os }}
@@ -68,11 +72,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - run: cargo test --workspace
+      - run: cargo test --locked --workspace
       - name: Build the C ABI library
-        run: cargo build -p moonln-abi --release
+        run: cargo build --locked -p moonln-abi --release
       - name: Benchmark harness runs on this platform
-        run: cargo run --release --quiet -p bench -- --report
+        run: cargo run --locked --release --quiet -p bench -- --report
 
   documentation:
     name: documentation integrity
@@ -80,9 +84,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unit tests for the checker
-        run: cargo test --quiet -p doccheck
+        run: cargo test --locked --quiet -p doccheck
       - name: Links, anchors, tables, fences, ids, reachability
-        run: cargo run --quiet -p doccheck
+        run: cargo run --locked --quiet -p doccheck
 
   architecture:
     name: architecture rules and ABI surface
@@ -90,18 +94,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the C ABI library
-        run: cargo build -p moonln-abi --release
+        run: cargo build --locked -p moonln-abi --release
       - name: Unit tests for the checker
-        run: cargo test --quiet -p archcheck
+        run: cargo test --locked --quiet -p archcheck
       - name: Layers, cycles, unsafe policy, header/library symbols
-        run: cargo run --quiet -p archcheck -- --lib target/release/libmoonln_abi.a
+        run: cargo run --locked --quiet -p archcheck -- --lib target/release/libmoonln_abi.a
 
   c-abi:
     name: C and C++ ABI
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cargo build -p moonln-abi --release
+      - run: cargo build --locked -p moonln-abi --release
       - name: Header compiles as C11
         run: >
           cc -std=c11 -Wall -Wextra -Wpedantic -Werror -fsyntax-only
@@ -131,7 +135,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - run: cargo build -p moonln-abi --release
+      - run: cargo build --locked -p moonln-abi --release
       - name: Build for netstandard2.0 and net8.0
         run: dotnet build bindings/csharp/MoonLn.Runtime/MoonLn.Runtime.csproj -c Release
       - name: Conformance tests against the real library
@@ -158,8 +162,8 @@ jobs:
           fi
       - name: Build and test with no .NET on the machine's PATH
         run: |
-          cargo build --workspace --all-targets
-          cargo test --workspace
+          cargo build --locked --workspace --all-targets
+          cargo test --locked --workspace
 
   dependencies:
     name: dependency and licence policy
