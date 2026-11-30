@@ -98,6 +98,7 @@ they are evidence, and evidence that is not written down is a memory:
 | C harness liveness | Remove a check, run `abi_call.c`, restore | Wrong `TRAP` name exported: 1 failure. Both length guards removed (ABI and decoder): 2 failures. `checked_add` replaced by `wrapping_add`: 5 failures. Decoding uses indexed access, so the first two are status failures, not sanitizer reports |
 | Mutation sweep | Eight one-line defects applied in turn, the narrowest suite run, the file restored | Every defect caught by a named test, none survived: handle generation bump, `wrapping_add`, stack limit, two status-number drifts, conformance duplicate id, C# hex validation, C# status number |
 | Debug-profile ABI | `cargo build -p moonln-abi` (debug), `abi_call.c` linked against it | 176 checks pass: the ABI holds where the Rust build panics on overflow instead of wrapping |
+| ThreadSanitizer | `RUSTFLAGS=-Zsanitizer=thread cargo +nightly test -Zbuild-std --target x86_64-unknown-linux-gnu -p moonln-core --test threading` | 4 concurrency tests pass with no data race. The binary links the sanitizer (458 `__tsan` symbol references), so the silence is the absence of a race, not the absence of a check |
 | `cargo-fuzz` | `cargo +nightly fuzz run decode -- -max_total_time=90` | 16 677 421 executions, 161 edges, 0 crashes, 222 MB peak RSS |
 
 None of these is a check in this matrix, because none runs on every change. A matrix row
