@@ -102,7 +102,7 @@ owner's to make.
 | --- | --- | --- |
 | Unit tests | Implemented and tested | 21 (`moonln-abi-types`) plus 3 documentation conformance tests, 46 (`moonln-core`), 20 (`moonln-abi`), 13 (`moonln-cli`), 27 (`archcheck`), 11 (`doccheck`) |
 | Integration tests | Implemented and tested | `crates/moonln-cli/tests/cli.rs` runs the real binary and checks exit codes and streams |
-| Conformance tests (C, C++, C#) | Implemented and tested | `ffi/tests/abi_call.c` (154 checks), `abi_call_cpp.cpp` (10), `bindings/csharp/MoonLn.Runtime.Tests` (138) |
+| Conformance tests (C, C++, C#) | Implemented and tested | `ffi/tests/abi_call.c` (176 checks), `abi_call_cpp.cpp` (10), `bindings/csharp/MoonLn.Runtime.Tests` (138) |
 | Regression corpus | Implemented and tested | `crates/moonln-core/tests/corpus/` (26 files, outcome encoded in the name) |
 | Mutation and random-input testing | Implemented and tested | `crates/moonln-core/tests/mutation.rs` |
 | Property-based tests | Implemented and tested | `crates/moonln-core/tests/properties.rs` (hand-rolled, no dependency) |

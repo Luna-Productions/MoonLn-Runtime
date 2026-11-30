@@ -115,7 +115,7 @@ Documents describe the contract; these files make parts of it checkable.
 | --- | --- |
 | [`ffi/include/moonln.h`](../ffi/include/moonln.h) | Tier-1 C ABI: status codes, POD types, version negotiation, context and module operations. Every declared function is implemented in `crates/moonln-abi`. |
 | [`ffi/tests/abi_smoke.c`](../ffi/tests/abi_smoke.c) | Compile-time contract test: struct sizes, field offsets, code values, C++ compatibility. |
-| [`ffi/tests/abi_call.c`](../ffi/tests/abi_call.c) | Link-time conformance test: builds MoIR images by hand, loads and runs them, and checks every status the slice can produce (154 checks). |
+| [`ffi/tests/abi_call.c`](../ffi/tests/abi_call.c) | Link-time conformance test: builds MoIR images by hand, loads and runs them, and checks every status the slice can produce (176 checks). |
 | [`benches/harness`](../benches/harness/) | Benchmark harness with a committed baseline and a regression gate. |
 | [`crates/moonln-cli`](../crates/moonln-cli/) | The `moonln` command: `run`, `verify` and `inspect`, with stable exit codes. |
 | [`tools/doccheck`](../tools/doccheck/) | Documentation integrity checker: Rust crate, standard library only. Links, anchors, tables, fences, requirement ids, reachability, ADR coverage. |

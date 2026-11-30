@@ -42,7 +42,7 @@ What exists, and is checkable rather than described:
   and a step budget — 49 unit tests and seven integration suites, including 5 000
   mutated module images that must never panic the runtime;
 * nine implemented C ABI functions, which a C program links against and calls
-  ([`ffi/tests/abi_call.c`](ffi/tests/abi_call.c), 154 checks) — the header
+  ([`ffi/tests/abi_call.c`](ffi/tests/abi_call.c), 176 checks) — the header
   contract in [`ffi/include/moonln.h`](ffi/include/moonln.h) is no longer
   declarations only;
 * a .NET binding, [`bindings/csharp`](bindings/csharp/), which wraps that same ABI

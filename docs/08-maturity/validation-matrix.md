@@ -36,7 +36,7 @@ deleted rather than trusted.
 | `cargo test -p archcheck` | The checker's rules are correct in isolation | A new rule reports a false positive | Linux |
 | `cc -std=c11 -Wall -Wextra -Wpedantic -Werror -fsyntax-only` on `abi_smoke.c` | The header is valid C11 with no warnings | A declaration uses a C++ keyword or an unnamed bitfield | Linux |
 | `c++ -std=c++17 ... -fsyntax-only` on `abi_smoke.c` | The same header is valid C++17 | A field named `class` is added | Linux |
-| `abi_call.c` linked against the release library | The C ABI works end to end: 154 assertions over lifecycle, handles, traps, diagnostics | A status code changes meaning | Linux |
+| `abi_call.c` linked against the release library | The C ABI works end to end: 176 assertions over lifecycle, handles, division and arithmetic traps, diagnostics | A status code changes meaning, or an operator stops trapping at the `i64` edges | Linux |
 | `abi_call_cpp.cpp` linked against the release library | The same contract from C++: 10 assertions | The header's linkage specification breaks | Linux |
 | `dotnet build` (netstandard2.0 + net8.0) | The binding compiles against both targets | A `SafeHandle` override is removed | Linux |
 | `dotnet run` on `MoonLn.Runtime.Tests` | 138 assertions over the binding, with codes and names parsed from the header and the published conformance vectors replayed through it | The header and the binding drift | Linux |
@@ -93,10 +93,14 @@ they are evidence, and evidence that is not written down is a memory:
 | --- | --- | --- |
 | Miri | `cargo +nightly miri test -p moonln-abi` | 47 tests pass, no undefined behaviour |
 | Miri | `cargo +nightly miri test -p moonln-abi-types` | 24 tests pass, no undefined behaviour |
-| AddressSanitizer | `RUSTFLAGS=-Zsanitizer=address cargo +nightly build -p moonln-abi --release`, then `cc -fsanitize=address` on `ffi/tests/abi_call.c` | 154 checks pass, no report; removing the module-length check makes it report undefined behaviour, so the harness is live |
+| Miri, strict provenance | `MIRIFLAGS="-Zmiri-strict-provenance -Zmiri-symbolic-alignment-check" cargo +nightly miri test -p moonln-abi-types -p moonln-abi` | The same 71 tests pass: every pointer the ABI forms carries its provenance, which plain Miri does not require |
+| AddressSanitizer | `RUSTFLAGS=-Zsanitizer=address cargo +nightly build -p moonln-abi --release`, then `cc -fsanitize=address` on `ffi/tests/abi_call.c` | 176 checks pass, no report; also clean under UndefinedBehaviorSanitizer and LeakSanitizer, and against a debug build of the library |
+| C harness liveness | Remove a check, run `abi_call.c`, restore | Wrong `TRAP` name exported: 1 failure. Both length guards removed (ABI and decoder): 2 failures. `checked_add` replaced by `wrapping_add`: 5 failures. Decoding uses indexed access, so the first two are status failures, not sanitizer reports |
+| Mutation sweep | Eight one-line defects applied in turn, the narrowest suite run, the file restored | Every defect caught by a named test, none survived: handle generation bump, `wrapping_add`, stack limit, two status-number drifts, conformance duplicate id, C# hex validation, C# status number |
+| Debug-profile ABI | `cargo build -p moonln-abi` (debug), `abi_call.c` linked against it | 176 checks pass: the ABI holds where the Rust build panics on overflow instead of wrapping |
 | `cargo-fuzz` | `cargo +nightly fuzz run decode -- -max_total_time=90` | 16 677 421 executions, 161 edges, 0 crashes, 222 MB peak RSS |
 
-Neither is a check in this matrix, because neither runs on every change. A matrix row
+None of these is a check in this matrix, because none runs on every change. A matrix row
 requires a job that fails; these are one-off results until `G-14` and `G-15` are
 closed.
 

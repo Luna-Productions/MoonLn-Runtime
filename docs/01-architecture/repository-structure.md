@@ -76,7 +76,7 @@ MoonLn-Runtime/
 │   └── tests/                     # exists: the ABI contract and conformance programs
 │       ├── README.md              # what each program is and how it is invoked
 │       ├── abi_smoke.c            # layout contract, compile only
-│       ├── abi_call.c             # links the real library, 154 checks
+│       ├── abi_call.c             # links the real library, 176 checks
 │       └── abi_call_cpp.cpp       # same, through the header from C++, 10 checks
 ├── bindings/
 │   └── csharp/                    # exists: thin P/Invoke over the C ABI

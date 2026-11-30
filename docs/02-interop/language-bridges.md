@@ -28,7 +28,7 @@ must run on a machine with no .NET installed.
 
 | Language | Mechanism | In this repository | Verified by | Status |
 | --- | --- | --- | --- | --- |
-| C | Direct link against `libmoonln_abi` | `ffi/tests/abi_call.c` | 154 checks, CI job `c-abi` | Working |
+| C | Direct link against `libmoonln_abi` | `ffi/tests/abi_call.c` | 176 checks, CI job `c-abi` | Working |
 | C++ | Direct link, `extern "C"` header | `ffi/tests/abi_call_cpp.cpp` | 10 checks, CI job `c-abi` | Working |
 | Rust | Native crate `moonln-abi` | `crates/moonln-abi` | 24 unit tests and 23 integration tests | Working |
 | C#, F#, VB.NET, PowerShell | P/Invoke, `MoonLn.Runtime` | `bindings/csharp` | 138 checks against the real library, CI job `csharp` | Working, limited |

@@ -324,6 +324,79 @@ static void test_slice_trap_leaves_the_context_usable(void)
     CHECK(moonln_context_destroy(context) == MOONLN_OK);
 }
 
+static void test_slice_arithmetic_edges_trap(void)
+{
+    module_builder builder;
+    moonln_context_t *context;
+    moonln_handle_t module;
+    moonln_handle_t good;
+    int64_t value = -1;
+
+    context = new_context();
+
+    /* The header promises a trap, not a wrapped result, and an external
+     * implementer needs that promise to hold through the boundary: the Rust
+     * suite covers every operator, this covers the edges a C host can reach. */
+    builder_init(&builder);
+    builder_const(&builder, INT64_MAX);
+    builder_const(&builder, 1);
+    builder_op(&builder, OP_ADD);
+    builder_op(&builder, OP_RET);
+    builder_finish(&builder);
+    CHECK(moonln_module_load(context, builder.bytes, builder.len, &module) ==
+          MOONLN_OK);
+    CHECK(moonln_module_run(context, module, &value) == MOONLN_E_TRAP);
+    CHECK(value == -1);
+    CHECK(moonln_module_unload(context, module) == MOONLN_OK);
+
+    builder_init(&builder);
+    builder_const(&builder, INT64_MIN);
+    builder_const(&builder, 1);
+    builder_op(&builder, OP_SUB);
+    builder_op(&builder, OP_RET);
+    builder_finish(&builder);
+    CHECK(moonln_module_load(context, builder.bytes, builder.len, &module) ==
+          MOONLN_OK);
+    CHECK(moonln_module_run(context, module, &value) == MOONLN_E_TRAP);
+    CHECK(value == -1);
+    CHECK(moonln_module_unload(context, module) == MOONLN_OK);
+
+    builder_init(&builder);
+    builder_const(&builder, INT64_MAX);
+    builder_const(&builder, 2);
+    builder_op(&builder, OP_MUL);
+    builder_op(&builder, OP_RET);
+    builder_finish(&builder);
+    CHECK(moonln_module_load(context, builder.bytes, builder.len, &module) ==
+          MOONLN_OK);
+    CHECK(moonln_module_run(context, module, &value) == MOONLN_E_TRAP);
+    CHECK(value == -1);
+    CHECK(moonln_module_unload(context, module) == MOONLN_OK);
+
+    builder_init(&builder);
+    builder_const(&builder, INT64_MIN);
+    builder_const(&builder, -1);
+    builder_op(&builder, OP_DIV);
+    builder_op(&builder, OP_RET);
+    builder_finish(&builder);
+    CHECK(moonln_module_load(context, builder.bytes, builder.len, &module) ==
+          MOONLN_OK);
+    CHECK(moonln_module_run(context, module, &value) == MOONLN_E_TRAP);
+    CHECK(value == -1);
+    CHECK(moonln_module_unload(context, module) == MOONLN_OK);
+
+    /* Four traps in a row must not poison the Context: only a panic does. */
+    builder_init(&builder);
+    builder_const(&builder, 7);
+    builder_op(&builder, OP_RET);
+    builder_finish(&builder);
+    CHECK(moonln_module_load(context, builder.bytes, builder.len, &good) ==
+          MOONLN_OK);
+    CHECK(moonln_module_run(context, good, &value) == MOONLN_OK);
+    CHECK(value == 7);
+    CHECK(moonln_context_destroy(context) == MOONLN_OK);
+}
+
 static void test_slice_stale_handle(void)
 {
     module_builder builder;
@@ -638,6 +711,7 @@ int main(void)
     test_slice_runs_a_module();
     test_slice_rejects_an_invalid_module();
     test_slice_trap_leaves_the_context_usable();
+    test_slice_arithmetic_edges_trap();
     test_slice_stale_handle();
     test_slice_rejects_null_arguments();
     test_slice_host_mistakes();
