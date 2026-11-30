@@ -22,11 +22,11 @@
 //! ```
 
 use std::fmt::Write as _;
-use std::fs;
-use std::io::Write;
+use std::fs::File;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-use moonln_core::{verify, Context, Instr, Op, Program, DEFAULT_STEP_BUDGET};
+use moonln_core::{verify, Context, Instr, Op, Program, DEFAULT_STEP_BUDGET, MAX_MODULE_BYTES};
 
 /// The command succeeded.
 pub const EXIT_OK: u8 = 0;
@@ -205,7 +205,25 @@ pub fn execute(command: &Command, out: &mut dyn Write, err: &mut dyn Write) -> u
 }
 
 fn read_image(path: &Path) -> Result<Vec<u8>, Failure> {
-    fs::read(path).map_err(|error| Failure::io(path, &error))
+    let file = File::open(path).map_err(|error| Failure::io(path, &error))?;
+    read_bounded(file, path)
+}
+
+/// Reads at most one byte past the module limit.
+///
+/// `fs::read` allocates whatever the file claims to contain, and a file is not
+/// obliged to have a size: a device such as `/dev/zero` reports zero and then never
+/// ends. One byte past the limit is enough to tell "too large" from "exactly the
+/// limit", so the tool cannot be made to allocate unbounded memory by pointing it
+/// at a path.
+fn read_bounded(mut source: impl Read, path: &Path) -> Result<Vec<u8>, Failure> {
+    let mut image = Vec::new();
+    source
+        .by_ref()
+        .take(MAX_MODULE_BYTES as u64 + 1)
+        .read_to_end(&mut image)
+        .map_err(|error| Failure::io(path, &error))?;
+    Ok(image)
 }
 
 fn verify_module(path: &Path) -> Result<String, Failure> {
@@ -232,9 +250,11 @@ fn inspect_module(path: &Path, out: &mut dyn Write) -> Result<(), Failure> {
     let image = read_image(path)?;
     let program = Program::decode(&image).map_err(|error| Failure::guest(path, error))?;
 
+    let width = listing_width(&program);
     let mut listing = String::new();
     for instr in &program.instrs {
-        writeln!(listing, "{}", format_instr(instr)).expect("writing to a String cannot fail");
+        writeln!(listing, "{}", format_instr(instr, width))
+            .expect("writing to a String cannot fail");
     }
     out.write_all(listing.as_bytes()).map_err(|error| Failure {
         code: EXIT_IO,
@@ -244,21 +264,51 @@ fn inspect_module(path: &Path, out: &mut dyn Write) -> Result<(), Failure> {
     verify(&program).map_err(|error| Failure::guest(path, error))
 }
 
-fn format_instr(instr: &Instr) -> String {
+/// As wide as the largest offset needs, never narrower than six.
+///
+/// A fixed column would shift every mnemonic one place right in the largest
+/// modules, which is exactly when a listing is read carefully.
+fn listing_width(program: &Program) -> usize {
+    const MIN_WIDTH: usize = 6;
+    program.instrs.last().map_or(MIN_WIDTH, |instr| {
+        instr.offset.to_string().len().max(MIN_WIDTH)
+    })
+}
+
+fn format_instr(instr: &Instr, width: usize) -> String {
     match instr.op {
-        Op::Const(value) => format!("{:>6}  const {value}", instr.offset),
-        op => format!("{:>6}  {}", instr.offset, op.mnemonic()),
+        Op::Const(value) => format!("{:>width$}  const {value}", instr.offset),
+        op => format!("{:>width$}  {}", instr.offset, op.mnemonic()),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
 
     use super::{
-        execute, format_instr, parse, Command, EXIT_FAILURE, EXIT_IO, EXIT_OK, EXIT_USAGE,
+        execute, format_instr, listing_width, parse, read_bounded, Command, EXIT_FAILURE, EXIT_IO,
+        EXIT_OK, EXIT_USAGE,
     };
-    use moonln_core::{encode, Instr, Op};
+    use moonln_core::{encode, Instr, Op, MAX_MODULE_BYTES};
+
+    #[test]
+    fn reading_stops_one_byte_past_the_module_limit() {
+        // A source that would yield 64 MiB if it were read to the end. The reader must
+        // stop at the limit, because the size check downstream needs one byte of
+        // evidence and nothing more.
+        let endless = std::io::Read::take(std::io::repeat(0u8), 64 << 20);
+        let image = read_bounded(endless, Path::new("<test>"))
+            .unwrap_or_else(|failure| panic!("{}", failure.message));
+        assert_eq!(image.len(), MAX_MODULE_BYTES + 1);
+    }
+
+    #[test]
+    fn reading_a_short_source_returns_exactly_what_it_holds() {
+        let image = read_bounded(&b"MLIR"[..], Path::new("<test>"))
+            .unwrap_or_else(|failure| panic!("{}", failure.message));
+        assert_eq!(image, b"MLIR");
+    }
 
     fn args(list: &[&str]) -> Vec<String> {
         list.iter().map(|s| (*s).to_string()).collect()
@@ -342,19 +392,41 @@ mod tests {
     #[test]
     fn instructions_format_with_offsets_and_operands() {
         assert_eq!(
-            format_instr(&Instr {
-                op: Op::Const(-7),
-                offset: 12,
-            }),
+            format_instr(
+                &Instr {
+                    op: Op::Const(-7),
+                    offset: 12,
+                },
+                6
+            ),
             "    12  const -7"
         );
         assert_eq!(
-            format_instr(&Instr {
-                op: Op::Ret,
-                offset: 21,
-            }),
+            format_instr(
+                &Instr {
+                    op: Op::Ret,
+                    offset: 21,
+                },
+                6
+            ),
             "    21  ret"
         );
+    }
+
+    #[test]
+    fn the_listing_column_widens_only_when_an_offset_needs_it() {
+        let small = moonln_core::program(&[Op::Const(1), Op::Ret]);
+        assert_eq!(listing_width(&small), 6, "a short module keeps the column");
+
+        let large = moonln_core::Program {
+            instrs: vec![Instr {
+                op: Op::Ret,
+                offset: 1_048_575,
+            }],
+        };
+        assert_eq!(listing_width(&large), 7, "a seven-digit offset widens it");
+
+        assert_eq!(listing_width(&moonln_core::Program { instrs: vec![] }), 6);
     }
 
     #[test]
@@ -363,7 +435,18 @@ mod tests {
         assert_eq!(image.len(), 12 + 9 + 9 + 1 + 1);
         let program = moonln_core::Program::decode(&image).expect("decodes");
         assert_eq!(program.instrs.len(), 4);
-        assert_eq!(format_instr(&program.instrs[2]), "    30  mul");
+        assert_eq!(format_instr(&program.instrs[2], 6), "    30  mul");
+        // A seven-digit offset widens the column instead of shifting the mnemonic.
+        assert_eq!(
+            format_instr(
+                &Instr {
+                    op: Op::Mul,
+                    offset: 1_048_575,
+                },
+                7
+            ),
+            "1048575  mul"
+        );
     }
 
     #[test]

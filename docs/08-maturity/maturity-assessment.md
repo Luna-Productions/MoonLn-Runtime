@@ -220,7 +220,7 @@ is a measurement, not a safeguard.
 
 | Concern | Status | Evidence |
 | --- | --- | --- |
-| CLI | Implemented and tested | `crates/moonln-cli`: `run`, `verify`, `inspect`; exit codes as contract; 7 process-level tests |
+| CLI | Implemented and tested | `crates/moonln-cli`: `run`, `verify`, `inspect`; exit codes as contract; 16 process-level tests |
 | Module inspection | Implemented and tested | `moonln inspect` prints instructions with byte offsets |
 | Verification diagnostics | Implemented and tested | Status name, message and IR offset on stderr; `moonln_e_verify` names the rule that failed |
 | One command for all checks | Implemented and tested | `scripts/check.sh` (15 steps, does not stop at the first failure) |

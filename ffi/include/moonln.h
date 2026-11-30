@@ -268,12 +268,20 @@ moonln_status_t moonln_context_destroy(moonln_context_t *context);
  * Verification happens before the module enters the Context, so a rejected image
  * leaves no trace and cannot be run by accident.
  *
+ * len is checked against the module size limit before any byte is read, so a
+ * host that passes a length it does not trust gets a status, not a read.
+ *
+ * Nothing is written to *out_module on failure: a handle from a call that did not
+ * return MOONLN_OK is not a handle. It is left as the caller had it, so an
+ * uninitialised variable is not turned into a value that looks valid.
+ *
  * Errors: MOONLN_E_INVALID_ARGUMENT when out_module is NULL, or when bytes is
  *         NULL and len is non-zero; MOONLN_E_PANIC when the Context is poisoned
  *         (every entry point that touches guest state refuses a poisoned
  *         Context); MOONLN_E_VERIFY when the image is malformed
- *         or fails verification (read moonln_context_diagnostic for the offset);
- *         MOONLN_E_BUDGET_EXCEEDED when the image exceeds the module size limit.
+ *         or fails verification; MOONLN_E_BUDGET_EXCEEDED when len exceeds the
+ *         module size limit. The diagnostic explains either rejection: read it
+ *         for the byte offset or the limit that was exceeded.
  *
  * Thread safety: context-affine.
  */
@@ -300,6 +308,12 @@ moonln_status_t moonln_module_unload(moonln_context_t *context,
  * The step budget is the runtime default. A guest fault is reported as
  * MOONLN_E_TRAP and does not invalidate the Context: other modules may still run
  * (error model §3).
+ *
+ * Nothing is written to *out_value on failure. A module holds no state, so the
+ * same handle may be run any number of times and returns the same value.
+ *
+ * The handle must come from this Context: see moonln_handle_t. The runtime cannot
+ * tell a handle from another Context from its own.
  *
  * Errors: MOONLN_E_INVALID_ARGUMENT when context or out_value is NULL;
  *         MOONLN_E_STALE_HANDLE when the handle names no live module;

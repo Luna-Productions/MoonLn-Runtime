@@ -280,6 +280,22 @@ the generation is opaque, so a tag costs nothing structurally; it costs a docume
 reduction in the generation space and an ABI note. Recommendation: do it before
 handles become public in Phase 2, not after.
 
+### G-33 — The CLI read a whole file before asking how large it may be (S2, fixed)
+
+`moonln` used `fs::read`, which allocates what the file claims to contain. A file is
+not obliged to have a size: `moonln verify /dev/zero` reads zeros forever, and a
+200 MB image was allocated in full before the 1 MiB limit rejected it. The runtime's
+limit was correct; the tool in front of it was not.
+
+Fixed by reading at most `MAX_MODULE_BYTES + 1` bytes, which is one byte more than
+the decoder needs to distinguish "exactly the limit" from "over it". `moonln verify`
+now rejects a 200 MB file in 2 ms and an endless device immediately, and a unit test
+drives the reader with 64 MiB of available input to prove it stops at the limit.
+
+The listing column was widened in the same pass: it was fixed at six characters, so a
+module large enough to have seven-digit offsets — which the size limit allows — pushed
+every mnemonic one place to the right.
+
 ## 2. Open gaps
 
 ### G-14 — No coverage-guided fuzzing in the repository (S2, partly closed)
