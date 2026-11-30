@@ -104,7 +104,9 @@ namespace MoonLn
 
         /// <summary>
         /// Returns the diagnostic for the most recent failure, or an all-zero
-        /// diagnostic with <see cref="MoonLnStatus.Ok"/> when nothing failed.
+        /// diagnostic with <see cref="MoonLnStatus.Ok"/> when nothing has failed.
+        /// A later success does not clear it, so the exception thrown by a failing
+        /// call already carries the same detail.
         /// </summary>
         /// <returns>A copy of the runtime's diagnostic.</returns>
         /// <exception cref="MoonLnStatusException">The runtime rejected the call.</exception>
@@ -130,10 +132,21 @@ namespace MoonLn
         private void ThrowIfFailed(int status, string message)
         {
             MoonLnStatus result = MoonLnStatusExtensions.FromCode(status);
-            if (!result.IsSuccess())
+            if (result.IsSuccess())
             {
-                throw new MoonLnStatusException(result, NativeMethods.StatusNameText(status), message);
+                return;
             }
+
+            // The diagnostic is the ABI's detail channel, so it belongs on the
+            // exception. Its own status is ignored: a failure while reading it must
+            // not replace the failure being reported.
+            MoonLnDiagnostic diagnostic = MoonLnDiagnostic.Create();
+            NativeMethods.ContextDiagnostic(this, ref diagnostic);
+            throw new MoonLnStatusException(
+                result,
+                NativeMethods.StatusNameText(status),
+                message,
+                diagnostic);
         }
     }
 }

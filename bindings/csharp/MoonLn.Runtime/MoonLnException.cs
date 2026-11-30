@@ -66,6 +66,12 @@ namespace MoonLn
     /// The status and its canonical name are carried unchanged, so a caller can
     /// log exactly what the runtime said.
     /// </summary>
+    /// <remarks>
+    /// When the failure came from a context operation, the runtime's diagnostic is
+    /// carried too: the IR offset and the message are what make a rejection
+    /// actionable, and a host that had to call <see cref="MoonLnContext.Diagnostic"/>
+    /// again would have to guess which failure it was describing.
+    /// </remarks>
     public sealed class MoonLnStatusException : MoonLnException
     {
         /// <summary>Creates the exception from a status and its canonical name.</summary>
@@ -77,6 +83,29 @@ namespace MoonLn
         {
             Status = status;
             StatusName = statusName;
+            FailureClass = MoonLnStatusClass.None;
+            DiagnosticMessage = string.Empty;
+        }
+
+        /// <summary>
+        /// Creates the exception from a status and the diagnostic that explains it.
+        /// </summary>
+        /// <param name="status">The status the runtime returned.</param>
+        /// <param name="statusName">The canonical name, as reported by the runtime.</param>
+        /// <param name="message">Additional context from the call site.</param>
+        /// <param name="diagnostic">The runtime's diagnostic for this failure.</param>
+        public MoonLnStatusException(
+            MoonLnStatus status,
+            string statusName,
+            string message,
+            MoonLnDiagnostic diagnostic)
+            : base(Compose(statusName, status, message, diagnostic))
+        {
+            Status = status;
+            StatusName = statusName;
+            FailureClass = diagnostic.FailureClass;
+            IrOffset = diagnostic.IrOffset;
+            DiagnosticMessage = diagnostic.MessageText;
         }
 
         /// <summary>The status the runtime returned.</summary>
@@ -84,5 +113,26 @@ namespace MoonLn
 
         /// <summary>The canonical name the runtime gave that status.</summary>
         public string StatusName { get; }
+
+        /// <summary>Who is expected to fix the failure.</summary>
+        public MoonLnStatusClass FailureClass { get; }
+
+        /// <summary>Byte offset in the module's IR, or 0 when the failure has none.</summary>
+        public ulong IrOffset { get; }
+
+        /// <summary>The runtime's own message, or an empty string when there is none.</summary>
+        public string DiagnosticMessage { get; }
+
+        private static string Compose(
+            string statusName,
+            MoonLnStatus status,
+            string message,
+            MoonLnDiagnostic diagnostic)
+        {
+            string detail = diagnostic.MessageText;
+            return detail.Length == 0
+                ? $"{statusName} ({status}): {message}"
+                : $"{statusName} ({status}): {message} (ir offset {diagnostic.IrOffset}: {detail})";
+        }
     }
 }

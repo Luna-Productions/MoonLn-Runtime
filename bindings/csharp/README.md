@@ -15,14 +15,34 @@ first — it explains what is deliberately not here and why.
 | `MoonLnLibrary.Load()` | Loads the runtime and negotiates the ABI major version |
 | `MoonLnLibrary.Version` | The version the runtime reports |
 | `MoonLnLibrary.StatusName(status)` | The canonical name of a status code |
-| `MoonLnStatus` | The status enum, with the numeric values the ABI freezes |
+| `MoonLnStatus`, `MoonLnStatusClass` | The status enum and failure classes, with the numeric values the ABI freezes |
+| `MoonLnContext` | A `SafeHandle` over `moonln_context_t`: `Create`, `Load`, `Unload`, `Run`, `Diagnostic` |
+| `MoonLnHandle` | A generation-checked module handle; a value, not a pointer |
+| `MoonLnDiagnostic` | The runtime's account of the last failure: code, class, IR offset, message |
 | `MoonLnAbiMismatchException` | Major-version disagreement; never continue past it |
 | `MoonLnLoadException` | Missing library, wrong architecture, missing symbols |
-| `MoonLnStatusException` | A call returned a non-`Ok` status |
+| `MoonLnStatusException` | A call returned a non-`Ok` status; carries the diagnostic when there is one |
 
-There is no `Context`, `Module` or `Value`, because the runtime has none yet.
-When it does, they arrive here as `SafeHandle`-based types — borrowed from the
-runtime, not modelled in C#.
+`MoonLnContext` derives from `SafeHandle`, so the runtime object is released
+exactly once and the marshaller keeps it alive for the duration of every call.
+There is no `Module` or `Value` type yet: modules are handles into a context,
+and the only value type the instruction set has is `i64`.
+
+A failing call throws, and the exception carries what the diagnostic holds, so
+the usual pattern is one `try`/`catch` rather than a status check followed by a
+second call:
+
+```csharp
+try
+{
+    MoonLnHandle module = context.Load(image);
+    long value = context.Run(module);
+}
+catch (MoonLnStatusException error) when (error.Status == MoonLnStatus.Verify)
+{
+    Console.Error.WriteLine($"{error.DiagnosticMessage} at IR offset {error.IrOffset}");
+}
+```
 
 ## Build and test
 

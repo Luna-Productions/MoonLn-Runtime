@@ -325,6 +325,28 @@ namespace MoonLn.Tests
 
                 Check(rejected, "a module that fails verification is rejected");
 
+                // The exception carries the runtime's diagnostic, so a .NET host does
+                // not have to call Diagnostic() again and guess which failure it is
+                // describing.
+                MoonLnStatusException? carried = null;
+                try
+                {
+                    context.Load(noRet);
+                }
+                catch (MoonLnStatusException exception)
+                {
+                    carried = exception;
+                }
+
+                Check(carried != null, "the rejection surfaces as an exception");
+                if (carried != null)
+                {
+                    Check(carried.IrOffset > 0, "the exception carries the IR offset");
+                    Check(carried.DiagnosticMessage.Length > 0, "the exception carries the runtime message");
+                    Check(carried.FailureClass == MoonLnStatusClass.Guest, "the exception carries the failure class");
+                    Check(carried.Message.Contains("ir offset"), "the message includes the offset for a log line");
+                }
+
                 MoonLnDiagnostic diagnostic = context.Diagnostic();
                 Check(diagnostic.Code == MoonLnStatus.Verify, "the rejection is recorded in the diagnostic");
                 Check(diagnostic.FailureClass == MoonLnStatusClass.Guest, "the rejection is a guest failure");
