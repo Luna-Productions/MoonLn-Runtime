@@ -41,7 +41,11 @@ impl<T> Table<T> {
                 generation: slot.generation,
             };
         }
-        let index = self.slots.len() as u32;
+        // `Handle` carries a `u32` index, so the slot count must fit. Reaching the
+        // limit needs 2^32 live-or-retired slots, which is unreachable in practice;
+        // an explicit failure is still better than a silent truncation.
+        let index = u32::try_from(self.slots.len())
+            .expect("handle index space is exhausted: the table holds 2^32 slots");
         self.slots.push(Slot {
             generation: 1,
             value: Some(value),
@@ -76,8 +80,13 @@ impl<T> Table<T> {
         let value = slot.value.take().expect("checked_index proved occupancy");
         // Bumping on removal is what makes a stale handle detectable: the next
         // object in this slot gets a generation the old handle does not name.
-        slot.generation = slot.generation.wrapping_add(1);
-        self.free.push(handle.index);
+        // Generation 0 is the all-zero handle a host uses for "none", so a slot
+        // whose generation cannot advance is retired rather than reused: reusing it
+        // would let `Handle::default()` resolve to a live object.
+        if let Some(next) = slot.generation.checked_add(1) {
+            slot.generation = next;
+            self.free.push(handle.index);
+        }
         Ok(value)
     }
 
@@ -123,6 +132,20 @@ impl<T> Table<T> {
 impl<T> Default for Table<T> {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+impl<T> Table<T> {
+    /// Forces a slot's generation and returns the handle that names it, so
+    /// exhaustion is testable without 4 billion removals. Test-only: production
+    /// code can only reach this state by bumping.
+    fn force_generation(&mut self, handle: Handle, generation: u32) -> Handle {
+        self.slots[handle.index as usize].generation = generation;
+        Handle {
+            index: handle.index,
+            generation,
+        }
     }
 }
 
@@ -183,5 +206,38 @@ mod tests {
         let handle = table.insert(1_i64);
         *table.get_mut(handle).expect("live") = 5;
         assert_eq!(*table.get(handle).expect("live"), 5);
+    }
+
+    #[test]
+    fn an_exhausted_slot_is_retired_instead_of_wrapping_to_zero() {
+        let mut table = Table::new();
+        let handle = table.insert(1_i64);
+        let handle = table.force_generation(handle, u32::MAX);
+        assert_eq!(table.remove(handle).expect("live"), 1);
+
+        let next = table.insert(2_i64);
+        assert_ne!(
+            next.index, handle.index,
+            "a slot whose generation cannot advance must never be reused"
+        );
+        assert_eq!(next.generation, 1, "a fresh slot starts at generation 1");
+        assert_eq!(*table.get(next).expect("live"), 2);
+    }
+
+    #[test]
+    fn the_all_zero_handle_never_names_a_live_object() {
+        // `Handle::default()` is 0/0, which hosts use for "no handle". If a live
+        // object could carry generation 0, that sentinel would resolve to it.
+        let mut table = Table::new();
+        let handle = table.insert(1_i64);
+        assert_eq!(handle.index, 0, "the first object takes slot 0");
+        assert_ne!(handle.generation, 0);
+        assert_eq!(
+            table
+                .get(moonln_abi_types::Handle::default())
+                .unwrap_err()
+                .status,
+            moonln_abi_types::Status::STALE_HANDLE
+        );
     }
 }

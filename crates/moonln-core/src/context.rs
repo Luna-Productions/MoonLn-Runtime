@@ -181,6 +181,36 @@ mod tests {
     }
 
     #[test]
+    fn a_later_success_does_not_erase_the_last_failure() {
+        // The header documents this: the diagnostic is the most recent failure, and
+        // a host reads it right after the call that failed. Clearing it on success
+        // would make "read the diagnostic after an error" racy for no benefit.
+        let mut context = Context::new();
+        context
+            .load(&module(&[Op::Const(1), Op::Const(2), Op::Add]))
+            .expect_err("rejected");
+        assert_eq!(context.diagnostic().code, Status::VERIFY);
+
+        let handle = context
+            .load(&module(&[Op::Const(1), Op::Ret]))
+            .expect("loads");
+        assert_eq!(context.run(handle).expect("runs"), 1);
+        assert_eq!(
+            context.diagnostic().code,
+            Status::VERIFY,
+            "a successful call must not rewrite the record"
+        );
+    }
+
+    #[test]
+    fn a_fresh_context_has_a_zero_diagnostic() {
+        let diagnostic = Context::new().diagnostic();
+        assert_eq!(diagnostic.code, Status::OK);
+        assert_eq!(diagnostic.ir_offset, 0);
+        assert_eq!(diagnostic.message_len, 0);
+    }
+
+    #[test]
     fn an_unloaded_handle_is_stale() {
         let mut context = Context::new();
         let handle = context

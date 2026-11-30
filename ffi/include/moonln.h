@@ -311,8 +311,12 @@ moonln_status_t moonln_module_run(moonln_context_t *context,
  *
  * out->struct_size must be set by the caller to sizeof(moonln_diagnostic_t) or
  * more; a larger value is accepted and the trailing bytes are left untouched, so
- * a host built against a newer minor version keeps working. When no operation has
- * failed the diagnostic is all zero with code MOONLN_OK.
+ * a host built against a newer minor version keeps working.
+ *
+ * The diagnostic reports the most recent failure and is not cleared by a later
+ * successful call: read it immediately after a call that failed, while its status
+ * code is the one you are handling. It is all zero with code MOONLN_OK only when
+ * no operation on this Context has ever failed.
  *
  * This call is legal on a poisoned Context: it is how the host learns why the
  * Context was poisoned, so it is exempt from the MOONLN_E_PANIC refusal.

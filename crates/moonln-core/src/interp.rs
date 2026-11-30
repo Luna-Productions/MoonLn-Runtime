@@ -21,7 +21,9 @@ pub const DEFAULT_STEP_BUDGET: u64 = 1_000_000;
 ///
 /// A program that was not verified first may produce a trap or a wrong result;
 /// [`crate::Context::load`] always verifies, so a host cannot reach this state
-/// through the ABI.
+/// through the ABI. The stack bound is the verifier's ([`crate::MAX_STACK`]); this
+/// loop does not re-check it, because a second copy of the rule is a second thing
+/// to keep true.
 pub fn run(program: &Program, budget: u64) -> Result<i64, Error> {
     let mut stack: Vec<i64> = Vec::with_capacity(16);
     let mut steps: u64 = 0;
@@ -89,7 +91,14 @@ pub fn run(program: &Program, budget: u64) -> Result<i64, Error> {
         }
     }
 
-    Err(Error::trap(0, "program ended without ret"))
+    // Unreachable for a verified program, which must end in `ret`. Report the
+    // offset just past the last instruction rather than 0, which would point at
+    // the header and send a reader to the wrong place.
+    let end = program
+        .instrs
+        .last()
+        .map_or(0, |instr| u64::from(instr.offset) + 1);
+    Err(Error::trap(end, "program ended without ret"))
 }
 
 fn pop2(stack: &mut Vec<i64>, offset: u64) -> Result<(i64, i64), Error> {
@@ -173,6 +182,17 @@ mod tests {
         let error = run(&program, 2).expect_err("budget");
         assert_eq!(error.status, Status::BUDGET_EXCEEDED);
         assert_eq!(error.ir_offset, u64::from(program.instrs[2].offset));
+    }
+
+    #[test]
+    fn an_unverified_program_that_falls_off_the_end_points_past_the_last_instruction() {
+        // `verify` rejects this program, so `run` is only reachable directly. The
+        // offset must still be useful: 0 would name the header.
+        let program = program(&[Op::Const(1), Op::Const(2)]);
+        let error = run(&program, DEFAULT_STEP_BUDGET).expect_err("no ret");
+        assert_eq!(error.status, Status::TRAP);
+        assert_eq!(error.ir_offset, u64::from(program.instrs[1].offset) + 1);
+        assert!(error.message.contains("without ret"));
     }
 
     #[test]

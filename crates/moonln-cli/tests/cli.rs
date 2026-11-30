@@ -104,3 +104,24 @@ fn a_missing_file_exits_three() {
     let output = moonln(&["verify", "/nonexistent/moonln-module.moir"]);
     assert_eq!(output.status.code(), Some(3), "{output:?}");
 }
+
+#[cfg(unix)]
+#[test]
+fn a_non_utf8_argument_is_a_usage_error_not_a_panic() {
+    // `std::env::args()` would panic here, and a panic exits 101 — a code the
+    // contract does not define. The tool must classify it like any other bad
+    // command line.
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let output = Command::new(env!("CARGO_BIN_EXE_moonln"))
+        .arg(OsStr::from_bytes(b"run"))
+        .arg(OsStr::from_bytes(b"\xff\xfe.moir"))
+        .output()
+        .expect("the binary runs");
+
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("not valid UTF-8"), "{stderr}");
+    assert!(stderr.contains("usage: moonln"), "{stderr}");
+}

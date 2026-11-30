@@ -195,3 +195,129 @@ mod tests {
         assert_eq!(seen.len(), total);
     }
 }
+
+/// Compares the numbers in this crate with the numbers in the C headers.
+///
+/// The conformance programs prove that the codes *behave* consistently, which
+/// only covers the codes a test happens to exercise. These tests compare the
+/// declarations themselves, so adding a code to one side and not the other fails
+/// here, in the commit that does it, rather than in a host that meets the new code
+/// first.
+#[cfg(test)]
+mod contract_tests {
+    use moonln_abi_types::{FailureClass, Status, ABI_MAJOR, ABI_MINOR, ABI_PATCH};
+
+    const HEADER: &str = include_str!("../../../ffi/include/moonln.h");
+    const VERSION_HEADER: &str = include_str!("../../../ffi/include/moonln_version.h");
+
+    /// `MOONLN_X = 3` entries, from either enum in the header.
+    fn enum_entries(header: &str) -> Vec<(String, i64)> {
+        header
+            .lines()
+            .filter_map(|line| {
+                let line = line.trim();
+                if !line.starts_with("MOONLN_") {
+                    return None;
+                }
+                let (name, value) = line.split_once('=')?;
+                // An entry may be followed by a `/* ... */` note on the same line.
+                let value = value.split("/*").next().unwrap_or(value);
+                let value = value.trim().trim_end_matches(',').trim();
+                Some((name.trim().to_string(), value.parse().ok()?))
+            })
+            .collect()
+    }
+
+    fn define(header: &str, name: &str) -> Option<i64> {
+        header.lines().find_map(|line| {
+            let rest = line.trim().strip_prefix("#define ")?;
+            let (defined, value) = rest.split_once(char::is_whitespace)?;
+            (defined == name)
+                .then(|| value.trim().trim_matches('"').parse().ok())
+                .flatten()
+        })
+    }
+
+    #[test]
+    fn every_status_code_has_the_number_the_header_gives_it() {
+        let entries = enum_entries(HEADER);
+        for status in Status::ALL {
+            let name = status.name().to_ascii_uppercase();
+            let declared = entries
+                .iter()
+                .find(|(entry, _)| *entry == name)
+                .unwrap_or_else(|| panic!("{name} is missing from ffi/include/moonln.h"));
+            assert_eq!(
+                declared.1,
+                i64::from(status.raw()),
+                "{name} is {} in the header and {} in Rust",
+                declared.1,
+                status.raw()
+            );
+        }
+    }
+
+    #[test]
+    fn the_header_declares_no_status_code_this_build_does_not_know() {
+        let declared: Vec<String> = enum_entries(HEADER)
+            .into_iter()
+            .map(|(name, _)| name)
+            .filter(|name| name == "MOONLN_OK" || name.starts_with("MOONLN_E_"))
+            .collect();
+        let known: Vec<String> = Status::ALL
+            .iter()
+            .map(|status| status.name().to_ascii_uppercase())
+            .collect();
+        assert_eq!(
+            declared, known,
+            "the header's status codes and Status::ALL must be the same list, in the same order"
+        );
+    }
+
+    #[test]
+    fn every_failure_class_has_the_number_the_header_gives_it() {
+        let entries = enum_entries(HEADER);
+        for class in [
+            FailureClass::NONE,
+            FailureClass::HOST,
+            FailureClass::GUEST,
+            FailureClass::ENVIRONMENT,
+            FailureClass::RUNTIME,
+        ] {
+            let name = format!("MOONLN_CLASS_{}", class.name().to_ascii_uppercase());
+            let declared = entries
+                .iter()
+                .find(|(entry, _)| *entry == name)
+                .unwrap_or_else(|| panic!("{name} is missing from ffi/include/moonln.h"));
+            assert_eq!(
+                declared.1,
+                i64::from(class.raw()),
+                "{name} is {} in the header and {} in Rust",
+                declared.1,
+                class.raw()
+            );
+        }
+    }
+
+    #[test]
+    fn the_abi_version_matches_the_version_header() {
+        assert_eq!(
+            define(VERSION_HEADER, "MOONLN_ABI_MAJOR"),
+            Some(i64::from(ABI_MAJOR))
+        );
+        assert_eq!(
+            define(VERSION_HEADER, "MOONLN_ABI_MINOR"),
+            Some(i64::from(ABI_MINOR))
+        );
+        assert_eq!(
+            define(VERSION_HEADER, "MOONLN_ABI_PATCH"),
+            Some(i64::from(ABI_PATCH))
+        );
+
+        let expected = format!("{ABI_MAJOR}.{ABI_MINOR}.{ABI_PATCH}");
+        assert!(
+            VERSION_HEADER.contains(&format!("\"{expected}\"")),
+            "MOONLN_ABI_VERSION_STRING must be \"{expected}\""
+        );
+    }
+}
