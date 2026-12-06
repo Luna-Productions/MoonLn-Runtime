@@ -4,6 +4,10 @@
 
 # MoonLn
 
+[![CI](https://github.com/Luna-Productions/MoonLn-Runtime/actions/workflows/ci.yml/badge.svg)](https://github.com/Luna-Productions/MoonLn-Runtime/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/Rust-2021-000000.svg)](Cargo.toml)
+
 MoonLn is the central runtime of the Moon ecosystem and the execution foundation
 for Luna Script. It loads compiled modules, manages their memory, schedules their
 work, mediates access to the outside world through capabilities, and exposes one
