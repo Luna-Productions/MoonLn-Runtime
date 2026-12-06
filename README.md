@@ -175,6 +175,7 @@ The comparison behind ADR-0002 is in
 | [Brand](docs/05-brand/identity.md) | Logo system, palette, and the audit of the previous artwork |
 | [Contributing](CONTRIBUTING.md) | How to propose a change, and the checks to run |
 | [Security](SECURITY.md) | Reporting, scope, and the security model |
+| [Organisation documentation](https://luna-productions.github.io/luna-docs/) | Company, divisions, and the status of every project |
 
 ## Contributing to the architecture
 
