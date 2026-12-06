@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Repository | `g3stavo73/MoonLn-Runtime` |
+| Repository | `Luna-Productions/MoonLn-Runtime` |
 | Commit inspected | `0b920edf220a4d879be8a407d42a993074cce6f6` ("Initial commit", 2026-11-29) |
 | Branch | `main` (also `origin/main`; no other branches, no tags) |
 | Clone type | Shallow (`git rev-parse --is-shallow-repository` → `true`) |
